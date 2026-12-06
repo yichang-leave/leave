@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>益昌請假系統</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#22304a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="請假系統">
+<style>
+:root{
+  --bg:#eef1f5; --panel:#fff; --ink:#1d2430; --muted:#6b7686; --line:#d9dee7;
+  --brand:#22304a; --accent:#1f6feb; --accent-d:#1552b8;
+  --ok:#0f8a4c; --ok-bg:#e2f4e9; --warn:#a86a00; --warn-bg:#fff3d6; --bad:#c62828; --bad-bg:#fdeaea;
+  --gray-bg:#eceff3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--brand);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header .t{font-weight:700;font-size:16px;letter-spacing:.5px}
+header .u{margin-left:auto;font-size:13px;color:#c9d4e8;display:flex;gap:8px;align-items:center}
+header button{background:transparent;border:1px solid #4a5c7e;color:#dfe7f5;padding:3px 9px;font-size:12px;border-radius:5px}
+nav{background:#2d3d5c;display:flex;overflow-x:auto;position:sticky;top:45px;z-index:19}
+nav button{flex:0 0 auto;background:none;border:0;color:#c6d2e6;font:inherit;font-size:14px;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:#ffd166;background:#34476b}
+nav .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#e5484d;color:#fff;font-size:12px;line-height:18px;text-align:center}
+main{max-width:860px;margin:0 auto;padding:14px 16px 80px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+h3{font-size:15px;margin:0 0 8px;color:#33405a}
+.hint{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#f6f8fb;color:var(--ink);cursor:pointer}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.bad{background:#fff;border-color:#e5b4b4;color:var(--bad)}
+button.sm{padding:4px 10px;font-size:13px}
+button.big{width:100%;padding:12px;font-size:16px;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #a9c8ff;outline-offset:-1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+
+/* 特休卡 */
+.bal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.bal div{background:#f5f7fa;border-radius:8px;padding:8px 4px}
+.bal .k{font-size:12px;color:var(--muted)}
+.bal .v{font-size:22px;font-weight:700}
+.bal .v.hl{color:var(--accent)}
+@media (max-width:420px){.bal .v{font-size:19px}}
+
+/* 假單列表 */
+.lv{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.lv .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lv .ty{font-weight:700}
+.lv .dt{color:#33405a}
+.lv .meta{font-size:13px;color:var(--muted);margin-top:4px}
+.lv .act{display:flex;gap:8px;margin-top:10px}
+.lv .act button{flex:1}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--gray-bg);color:#46536a;white-space:nowrap}
+.chip.p{background:var(--warn-bg);color:var(--warn)}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.rate{font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:#46536a;white-space:nowrap}
+.rate.r0{border-color:#9fd5b5;color:var(--ok)}
+.rate.r50{border-color:#e9c77d;color:var(--warn)}
+.rate.r100{border-color:#e5b4b4;color:var(--bad)}
+
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#f7f9fb}
+td.l,th.l{text-align:left;white-space:normal}
+.tw{overflow-x:auto}
+.warnTxt{color:var(--bad);font-weight:700}
+.note{background:#f5f7fa;border-left:3px solid var(--accent);padding:8px 10px;border-radius:4px;font-size:13px;margin-top:8px}
+.note.w{border-left-color:var(--bad);background:var(--bad-bg)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:#fff;padding:9px 4px}
+.seg button.on{background:var(--accent);color:#fff}
+.seg button+button{border-left:1px solid var(--line)}
+
+/* 登入 */
+.login{max-width:380px;margin:40px auto}
+.pin{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.pin span{width:46px;height:54px;border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff}
+.pin span.f{border-color:var(--accent)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{font-size:22px;padding:12px 0;background:#fff}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22304a;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+.toast.on{opacity:1}.toast.err{background:var(--bad)}
+.mask{position:fixed;inset:0;background:rgba(20,28,40,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 18px 24px}
+@media (min-width:600px){.mask{align-items:center}.sheet{border-radius:14px}}
+.sheet h2{display:flex;align-items:center}
+.sheet h2 button{margin-left:auto}
+.busy{position:fixed;inset:0;background:rgba(255,255,255,.5);z-index:98;display:none;align-items:center;justify-content:center;font-size:14px;color:#33405a}
+.busy.on{display:flex}
+.proofHint{font-size:13px;background:var(--warn-bg);color:#6b4a00;border-radius:6px;padding:7px 10px;margin-bottom:8px}
+.upl{display:block;text-align:center;border:2px dashed #b9c6da;border-radius:10px;padding:14px 10px;color:var(--accent);font-weight:700;cursor:pointer;background:#f7faff}
+.fileRow{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:8px;font-size:14px}
+.fileRow span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.must,.opt{font-size:11px;margin-left:6px;padding:1px 7px;border-radius:9px}
+.must{background:var(--bad-bg);color:var(--bad)}
+.opt{background:var(--gray-bg);color:#46536a}
+.proofs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:20px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="t" id="hTitle">請假系統</div>
+  <div class="u" id="hUser"></div>
+</header>
+<nav id="nav" hidden></nav>
+<main id="main"></main>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy">處理中…</div>
+
+<script>
+(function () {
+  'use strict';
+  var TOKEN_KEY = 'leave_token_v1';
+  var B = null;          // boot 資料
+  var tab = 'my';
+  var year = new Date().getFullYear();
+  var main = document.getElementById('main');
+
+  /* ---------------- 共用 ---------------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function getTok() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setTok(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  var toastT;
+  function toast(m, err) {
+    var t = $('#toast'); t.textContent = m; t.className = 'toast on' + (err ? ' err' : '');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast'; }, err ? 4200 : 2600);
+  }
+  function busy(on) { $('#busy').className = 'busy' + (on ? ' on' : ''); }
+
+  /* 後端：在 Apps Script 頁面裡用 google.script.run；放在 GitHub Pages 時改用 fetch 呼叫同一個部署網址 */
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzEtL31F2hzwniVKMemSxTiIogU__bLnMwH3XOoQaMnpm6mJG4Gc7ET4SjyEtJxGkOOwA/exec';
+  var IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+  function send(action, p) {
+    if (IN_GAS) return new Promise(function (res, rej) {
+      google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(action, getTok(), p || {});
+    });
+    return fetch(API_URL, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: action, token: getTok(), payload: p || {} })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('伺服器回應錯誤（' + r.status + '）');
+      return r.json();
+    }, function () {
+      throw new Error('連線失敗，請檢查網路後再試一次');
+    }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      return r.data;
+    });
+  }
+
+  function call(action, p, quiet) {
+    if (!quiet) busy(true);
+    return send(action, p).then(function (r) { busy(false); return r; }, function (e) {
+      busy(false);
+      var m = (e && e.message) || String(e);
+      if (m.indexOf('AUTH:') >= 0) { setTok(''); B = null; showLogin(m.split('AUTH:')[1]); return new Promise(function () {}); }
+      toast(m.replace(/^Error:\s*/, ''), true);
+      throw e;
+    });
+  }
+
+  function rateTxt(r) {
+    return r >= 1 ? '不給薪' : r <= 0 ? '工資照給'
+      : r === 0.5 ? '半薪' : '給薪 ' + Math.round((1 - r) * 100) + '%';
+  }
+  function rateCls(r) { return r >= 1 ? 'r100' : r > 0 ? 'r50' : 'r0'; }
+  function typeOf(n) { for (var i = 0; i < B.types.length; i++) if (B.types[i].name === n) return B.types[i]; return null; }
+  function rateChip(n) { var t = typeOf(n); return t ? '<span class="rate ' + rateCls(t.rate) + '">' + rateTxt(t.rate) + '</span>' : ''; }
+  function amt(d, h) {
+    var s = [];
+    if (d) s.push(d + ' 天'); if (h) s.push(h + ' 小時');
+    return s.join(' ') || '—';
+  }
+  function span(l) { return l.start + (l.end && l.end !== l.start ? ' ～ ' + l.end : '') + wk(l.start, l.end) + (l.from ? ' ' + l.from + '～' + l.to : ''); }
+  var WK = '日一二三四五六';
+  function wk(a, z) {
+    var f = function (s) { var p = s.split('-'); return WK[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
+    return ' (' + f(a) + (z && z !== a ? '～' + f(z) : '') + ')';
+  }
+  function chip(st) {
+    var c = st === '待審核' ? 'p' : st === '已核准' ? 'ok' : (st === '已退回' || st === '已撤銷') ? 'bad' : '';
+    return '<span class="chip ' + c + '">' + esc(st) + '</span>';
+  }
+  function sheet(title, html) {
+    var m = document.createElement('div'); m.className = 'mask';
+    m.innerHTML = '<div class="sheet"><h2>' + esc(title) + '<button class="sm" data-x>關閉</button></h2>' + html + '</div>';
+    document.body.appendChild(m);
+    var close = function () { m.remove(); };
+    $('[data-x]', m).onclick = close;
+    m.addEventListener('click', function (e) { if (e.target === m) close(); });
+    return { el: m, close: close };
+  }
+  function ask(title, label, required) {
+    return new Promise(function (res) {
+      var s = sheet(title, '<label class="f">' + esc(label) + '</label><textarea id="askT"></textarea>' +
+        '<div class="row" style="margin-top:12px"><div class="sp"></div><button data-c>取消</button><button class="pri" data-ok>確定</button></div>');
+      $('[data-c]', s.el).onclick = function () { s.close(); res(null); };
+      $('[data-ok]', s.el).onclick = function () {
+        var v = $('#askT', s.el).value.trim();
+        if (required && !v) return toast('請填寫' + label, true);
+        s.close(); res(v);
+      };
+      setTimeout(function () { $('#askT', s.el).focus(); }, 50);
+    });
+  }
+  function yearSel(id) {
+    var cy = new Date().getFullYear(), h = '<select id="' + id + '" style="width:auto">';
+    for (var y = cy + 1; y >= 2026; y--) h += '<option' + (y === year ? ' selected' : '') + '>' + y + '</option>';
+    return h + '</select>';
+  }
+
+  /* ---------------- 登入 ---------------- */
+  function showLogin(msg) {
+    $('#nav').hidden = true; $('#hUser').innerHTML = '';
+    main.innerHTML = '<div class="login card"><h2>員工登入</h2>' +
+      (msg ? '<div class="note w">' + esc(msg) + '</div>' : '') +
+      '<label class="f">姓名</label><select id="lgName"><option value="">載入中…</option></select>' +
+      '<label class="f">4 位數密碼</label><div class="pin" id="pinBox"><span></span><span></span><span></span><span></span></div>' +
+      '<div class="pad" id="pad"></div>' +
+      '<p class="hint" style="margin-top:14px">忘記密碼請洽管理員重設。</p></div>';
+    var pin = '';
+    var pad = $('#pad');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '清除', '0', '⌫'].forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+      if (k === '清除' || k === '⌫') b.style.fontSize = '16px';
+      b.onclick = function () {
+        if (k === '清除') pin = ''; else if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+        draw(); if (pin.length === 4) go();
+      };
+      pad.appendChild(b);
+    });
+    document.onkeydown = function (e) {
+      if (!$('#pad')) return;
+      if (/^\d$/.test(e.key) && pin.length < 4) { pin += e.key; draw(); if (pin.length === 4) go(); }
+      else if (e.key === 'Backspace') { pin = pin.slice(0, -1); draw(); }
+    };
+    function draw() {
+      Array.prototype.forEach.call($('#pinBox').children, function (s, i) {
+        s.textContent = i < pin.length ? '●' : ''; s.className = i === pin.length ? 'f' : '';
+      });
+    }
+    draw();
+    function go() {
+      var name = $('#lgName').value;
+      if (!name) { toast('請先選擇姓名', true); pin = ''; draw(); return; }
+      try { localStorage.setItem('leave_last_name', name); } catch (e) {}
+      call('login', { name: name, pin: pin }).then(function (r) { setTok(r.token); document.onkeydown = null; start(); })
+        .catch(function () { pin = ''; draw(); });
+    }
+    call('names', {}, true).then(function (list) {
+      var last = ''; try { last = localStorage.getItem('leave_last_name') || ''; } catch (e) {}
+      $('#lgName').innerHTML = '<option value="">— 請選擇 —</option>' + list.map(function (e) {
+        return '<option' + (e.name === last ? ' selected' : '') + ' value="' + esc(e.name) + '">' + esc(e.name) + (e.dept ? '（' + esc(e.dept) + '）' : '') + '</option>';
+      }).join('');
+    });
+  }
+
+  /* ---------------- 主畫面 ---------------- */
+  function start() {
+    if (!getTok()) return showLogin();
+    call('boot').then(function (b) {
+      B = b;
+      $('#hTitle').textContent = (b.company ? b.company + '・' : '') + '請假系統';
+      $('#hUser').innerHTML = esc(b.me.name) + (b.me.role !== '員工' ? '（' + esc(b.me.role) + '）' : '') +
+        '<button id="btnPin">改密碼</button><button id="btnOut">登出</button>';
+      $('#btnOut').onclick = function () { call('logout').then(function () { setTok(''); showLogin(); }); };
+      $('#btnPin').onclick = pinDialog;
+      if (!b.takesLeave && tab === 'my') tab = 'pend';
+      drawNav(); show(tab);
+    });
+  }
+
+  function drawNav() {
+    var tabs = [];
+    if (B.takesLeave) tabs.push(['my', '我的請假']);
+    if (B.isSup) {
+      tabs.push(['pend', '待審核' + (B.pending ? '<span class="n">' + B.pending + '</span>' : '')]);
+      tabs.push(['hist', '審核紀錄']);
+      tabs.push(['ov', '員工假況']);
+    }
+    tabs.push(['types', '假別說明']);
+    if (B.isAdmin) tabs.push(['acct', '帳號管理']);
+    var nav = $('#nav'); nav.hidden = false;
+    nav.innerHTML = tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('');
+    Array.prototype.forEach.call(nav.children, function (b) { b.onclick = function () { show(b.dataset.t); }; });
+  }
+
+  function show(t) {
+    tab = t;
+    Array.prototype.forEach.call($('#nav').children, function (b) { b.className = b.dataset.t === t ? 'on' : ''; });
+    main.innerHTML = '<div class="empty">載入中…</div>';
+    ({ my: viewMy, pend: viewPend, hist: viewHist, ov: viewOv, types: viewTypes, acct: viewAcct })[t]();
+  }
+
+  /* ---------------- 我的請假 ---------------- */
+  function viewMy() {
+    call('my', { year: year }, true).then(function (r) {
+      var b = r.bal, left = b.left;
+      var h = '<button class="pri big" id="btnApply">＋ 申請請假</button><div style="height:14px"></div>';
+      h += '<div class="card"><div class="row"><h2 style="margin:0">' + r.year + ' 年特休</h2><div class="sp"></div>' + yearSel('ySel') + '</div>' +
+        '<div class="bal" style="margin-top:10px">' +
+        '<div><div class="k">今年可休</div><div class="v">' + b.quota + '</div></div>' +
+        '<div><div class="k">已休</div><div class="v">' + b.used + '</div></div>' +
+        '<div><div class="k">審核中</div><div class="v">' + b.pending + '</div></div>' +
+        '<div><div class="k">剩餘</div><div class="v hl">' + b.remain + '</div></div></div>' +
+        '<p class="hint" style="margin:10px 0 0">單位：天（1 天＝8 小時）。到職日 ' + esc(b.hire || '—') +
+        '。本公司特休採曆年制，以每年 1 月 1 日的年資計算天數' + (b.pending ? '；扣除審核中後還可再請 <b>' + left + '</b> 天' : '') + '。</p></div>';
+
+      var keys = Object.keys(r.sum);
+      if (keys.length) {
+        h += '<div class="card"><h3>' + r.year + ' 年請假統計（天）</h3><div class="tw"><table><thead><tr><th class="l">假別</th><th>給薪</th><th>已核准</th><th>審核中</th><th>上限</th></tr></thead><tbody>' +
+          keys.map(function (k) {
+            var t = typeOf(k) || {}, s = r.sum[k], over = t.limit && s.ok + s.pending > t.limit;
+            return '<tr><td class="l">' + esc(k) + '</td><td>' + rateChip(k) + '</td><td>' + s.ok + '</td><td>' + (s.pending || '') + '</td>' +
+              '<td' + (over ? ' class="warnTxt"' : '') + '>' + (k === '特休' ? b.quota : (t.limit || '—')) + '</td></tr>';
+          }).join('') + '</tbody></table></div></div>';
+      }
+
+      h += '<div class="card"><h3>我的假單</h3>' + (r.leaves.length ? r.leaves.map(function (l) { return leaveCard(l, 'mine'); }).join('') :
+        '<div class="empty">' + r.year + ' 年還沒有假單</div>') + '</div>';
+      main.innerHTML = h;
+      $('#btnApply').onclick = function () { applyDialog(r); };
+      $('#ySel').onchange = function () { year = +this.value; viewMy(); };
+      bindCards();
+    });
+  }
+
+  function leaveCard(l, mode) {
+    var h = '<div class="lv" data-no="' + esc(l.no) + '"><div class="top">' +
+      (mode !== 'mine' ? '<b>' + esc(l.name) + '</b>' : '') +
+      '<span class="ty">' + esc(l.type) + '</span>' + rateChip(l.type) + '<div class="sp"></div>' + chip(l.status) + '</div>' +
+      '<div class="dt" style="margin-top:4px">' + esc(span(l)) + '　<b>' + amt(l.days, l.hours) + '</b></div>';
+    if (l.reason) h += '<div class="meta">事由：' + esc(l.reason) + '</div>';
+    var tp = typeOf(l.type);
+    if (l.files && l.files.length) {
+      h += '<div class="proofs">📎 ' + l.files.map(function (f, i) {
+        return '<button class="sm" data-f="' + i + '">' + (f.mime === 'application/pdf' ? '📄 ' : '🖼 ') + '請假證明' + (l.files.length > 1 ? ' ' + (i + 1) : '') + '</button>';
+      }).join('') + '</div>';
+    } else if (tp && tp.proof && l.source !== '薪資平台' && mode !== 'mine') {
+      h += '<div class="meta">📎 未附請假證明</div>';
+    }
+    if (l.source === '薪資平台') h += '<div class="meta">系統上線前的紀錄（由薪資平台匯入）</div>';
+    else {
+      var m = [];
+      if (l.at) m.push('申請 ' + esc(l.at));
+      if (l.approver && l.status !== '待審核') m.push(esc(l.approver) + ' ' + esc(l.status) + (l.decidedAt ? '（' + esc(l.decidedAt) + '）' : ''));
+      if (m.length) h += '<div class="meta">' + m.join('・') + '</div>';
+      if (l.comment) h += '<div class="meta">意見：' + esc(l.comment) + '</div>';
+    }
+    if (mode === 'pend' && l.bal) {
+      var y = l.start.slice(0, 4);
+      if (l.type === '特休') {
+        var after = Math.round((l.bal.remain - l.days - l.hours / 8) * 100) / 100;
+        h += '<div class="note' + (after < 0 ? ' w' : '') + '">' + y + ' 特休：可休 ' + l.bal.quota + ' 天，已休 ' + l.bal.used +
+          ' 天，核准後剩 <b>' + after + '</b> 天</div>';
+      } else {
+        var t = typeOf(l.type), s = l.sum[l.type] || { ok: 0 };
+        if (t && t.limit) {
+          var tot = Math.round((s.ok + l.days + l.hours / 8) * 100) / 100;
+          h += '<div class="note' + (tot > t.limit ? ' w' : '') + '">' + y + ' ' + esc(l.type) + '：已核准 ' + s.ok + ' 天，核准後合計 <b>' + tot +
+            '</b> 天（法定上限 ' + t.limit + ' 天）</div>';
+        }
+      }
+      h += '<div class="act"><button class="bad" data-a="rej">退回</button><button class="ok" data-a="ok">審核通過</button></div>';
+    }
+    if (mode === 'mine' && l.status === '待審核') h += '<div class="act"><button class="bad sm" data-a="cancel">抽回這張假單</button></div>';
+    if (mode === 'hist' && B.isAdmin && l.status === '已核准' && l.source !== '薪資平台')
+      h += '<div class="act"><button class="bad sm" data-a="revoke">撤銷核准</button></div>';
+    return h + '</div>';
+  }
+
+  function bindCards() {
+    Array.prototype.forEach.call(main.querySelectorAll('[data-f]'), function (b) {
+      b.onclick = function () { showProof(b.closest('.lv').dataset.no, +b.dataset.f); };
+    });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-a]'), function (b) {
+      var no = b.closest('.lv').dataset.no;
+      b.onclick = function () {
+        var a = b.dataset.a;
+        if (a === 'ok') call('decide', { no: no, ok: true }).then(function () { toast('已核准'); B.pending = Math.max(0, B.pending - 1); drawNav(); show(tab); });
+        if (a === 'rej') ask('退回假單', '退回原因（申請人會看到）', true).then(function (c) {
+          if (c != null) call('decide', { no: no, ok: false, comment: c }).then(function () { toast('已退回'); B.pending = Math.max(0, B.pending - 1); drawNav(); show(tab); });
+        });
+        if (a === 'cancel') { if (confirm('確定抽回這張假單？')) call('cancel', { no: no }).then(function () { toast('已抽回'); show(tab); }); }
+        if (a === 'revoke') ask('撤銷已核准假單', '撤銷原因', true).then(function (c) {
+          if (c != null) call('revoke', { no: no, comment: c }).then(function () { toast('已撤銷'); show(tab); });
+        });
+      };
+    });
+  }
+
+  /* ---------------- 申請表單 ---------------- */
+  function isOff(s) {
+    var p = s.split('-'), w = new Date(+p[0], +p[1] - 1, +p[2]).getDay();
+    return w === 0 || w === 6 || B.holidays.indexOf(s) >= 0;
+  }
+  function addDay(s, n) { var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function countDays(a, z, cal) {
+    var n = 0; for (var d = a; d <= z; d = addDay(d, 1)) if (cal || !isOff(d)) n++; return n;
+  }
+
+  /* 讀取請假證明：照片縮到長邊 1600px 再存成 JPEG（手機照片通常從數 MB 降到 300KB 左右），PDF 原檔上傳 */
+  function readProof(file) {
+    return new Promise(function (res) {
+      var isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (!isPdf && !/^image\//.test(file.type)) { toast('只接受照片或 PDF：' + file.name, true); return res(null); }
+      if (isPdf && file.size > 5 * 1024 * 1024) { toast('PDF 太大（上限 5MB）：' + file.name, true); return res(null); }
+      var fr = new FileReader();
+      fr.onerror = function () { toast('讀取失敗：' + file.name, true); res(null); };
+      fr.onload = function () {
+        var url = fr.result;
+        if (isPdf) return res({ name: file.name, mime: 'application/pdf', data: url.split(',')[1], size: file.size });
+        var img = new Image();
+        img.onload = function () {
+          var k = Math.min(1, 1600 / Math.max(img.width, img.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          var out = c.toDataURL('image/jpeg', 0.82), data = out.split(',')[1];
+          res({ name: file.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', data: data, size: Math.round(data.length * 0.75) });
+        };
+        img.onerror = function () { toast('無法讀取這張照片，請改拍一張或用 JPG：' + file.name, true); res(null); };
+        img.src = url;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function showProof(no, idx) {
+    call('file', { no: no, idx: idx }).then(function (f) {
+      var bin = atob(f.data), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([u8], { type: f.mime }));
+      var body = /^image\//.test(f.mime)
+        ? '<img src="' + url + '" style="width:100%;border-radius:8px;border:1px solid var(--line)">'
+        : '<iframe src="' + url + '" style="width:100%;height:65vh;border:1px solid var(--line);border-radius:8px"></iframe>';
+      var s = sheet(f.name, body + '<p style="margin-top:10px"><a href="' + url + '" download="' + esc(f.name) + '" target="_blank">⬇ 下載／另開檔案</a></p>');
+    });
+  }
+
+  /* 依時間請假：時間以 30 分鐘為單位，午休不計 */
+  function t2m(s) { var p = String(s || '').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function m2t(n) { return ('0' + Math.floor(n / 60)).slice(-2) + ':' + ('0' + n % 60).slice(-2); }
+  function overlapLunch(a, z) { return Math.max(0, Math.min(z, t2m(B.shift.breakEnd)) - Math.max(a, t2m(B.shift.breakStart))); }
+  function workHours(a, z) { return (z - a - overlapLunch(a, z)) / 60; }
+  function lunchIn(a, z) { return overlapLunch(a, z) > 0; }
+  function timeOpts(kind) {
+    var sh = B.shift, s0 = t2m(sh.start), s1 = t2m(sh.end), bs = t2m(sh.breakStart), be = t2m(sh.breakEnd), h = '';
+    for (var m = s0; m <= s1; m += 30) {
+      if (kind === 'from' && (m >= s1 || (m >= bs && m < be))) continue;   // 開始時間不能落在午休中或下班時刻
+      if (kind === 'to' && (m <= s0 || (m > bs && m <= be))) continue;     // 結束時間不能落在午休中或上班時刻
+      var sel = kind === 'from' ? m === s0 : m === bs;                     // 預設：上午請假（上班～午休）
+      h += '<option' + (sel ? ' selected' : '') + '>' + m2t(m) + '</option>';
+    }
+    return h;
+  }
+
+  function applyDialog(my) {
+    var types = B.types.filter(function (t) { return t.open; });
+    var mode = 'day', today = B.today;
+    var s = sheet('申請請假',
+      '<label class="f">假別</label><select id="aType">' + types.map(function (t) {
+        return '<option value="' + esc(t.name) + '">' + esc(t.name) + '　｜' + rateTxt(t.rate) + '</option>';
+      }).join('') + '</select><div class="note" id="aRule"></div>' +
+      '<label class="f">請假方式</label><div class="seg" id="aMode"><button data-m="day" class="on">整天</button><button data-m="time">依時間請假</button></div>' +
+      '<div class="grid2"><div><label class="f" id="aD1L">開始日期</label><input type="date" id="aD1" value="' + today + '"></div>' +
+      '<div id="aD2W"><label class="f">結束日期</label><input type="date" id="aD2" value="' + today + '"></div></div>' +
+      '<div id="aTW" hidden><div class="grid2"><div><label class="f">從</label><select id="aT1">' + timeOpts('from') + '</select></div>' +
+      '<div><label class="f">到</label><select id="aT2">' + timeOpts('to') + '</select></div></div>' +
+      '<p class="hint" style="margin:6px 0 0">你的上班時間 ' + B.shift.start + '～' + B.shift.end + '；午休 ' + B.shift.breakStart + '～' + B.shift.breakEnd + ' 不計入請假時數。</p></div>' +
+      '<div class="note" id="aCalc"></div>' +
+      '<div id="aProofW" hidden><label class="f" id="aProofL">請假證明</label>' +
+      '<div class="proofHint" id="aProofHint"></div>' +
+      '<label class="upl"><input type="file" id="aFile" accept="image/*,application/pdf" multiple hidden>📷 拍照或選擇檔案（照片或 PDF，最多 3 個）</label>' +
+      '<div id="aFiles"></div></div>' +
+      '<label class="f">事由</label><textarea id="aReason" placeholder="例：家中有事、看診（喪假請註明親屬關係）"></textarea>' +
+      '<button class="pri big" id="aGo" style="margin-top:14px">送出給主管審核</button>');
+    var el = s.el, picked = [];
+    function drawFiles() {
+      $('#aFiles', el).innerHTML = picked.map(function (f, i) {
+        return '<div class="fileRow">' + (f.mime === 'application/pdf' ? '📄' : '🖼') + ' <span>' + esc(f.name) + '</span>' +
+          '<span class="hint">' + Math.max(1, Math.round(f.size / 1024)) + ' KB</span><button class="sm" data-rm="' + i + '">移除</button></div>';
+      }).join('');
+      Array.prototype.forEach.call(el.querySelectorAll('[data-rm]'), function (b) {
+        b.onclick = function () { picked.splice(+b.dataset.rm, 1); drawFiles(); upd(); };
+      });
+    }
+    $('#aFile', el).onchange = function () {
+      var list = Array.prototype.slice.call(this.files || []);
+      this.value = '';
+      if (picked.length + list.length > 3) { toast('最多 3 個檔案', true); list = list.slice(0, 3 - picked.length); }
+      busy(true);
+      Promise.all(list.map(readProof)).then(function (arr) {
+        busy(false);
+        arr.forEach(function (f) { if (f) picked.push(f); });
+        drawFiles(); upd();
+      });
+    };
+    function upd() {
+      var t = typeOf($('#aType', el).value);
+      var pf = t.proof, proofBad = false;
+      $('#aProofW', el).hidden = !pf;
+      if (pf) {
+        $('#aProofL', el).innerHTML = '請假證明' + (pf.need === '必附' ? '<span class="must">必附</span>' : '<span class="opt">可不附</span>');
+        $('#aProofHint', el).textContent = '需提供：' + pf.hint;
+        proofBad = pf.need === '必附' && !picked.length;
+      }
+      $('#aRule', el).innerHTML = '<b>' + rateTxt(t.rate) + '</b>' + (t.limit ? '・上限 ' + t.limit + ' 天' : '') +
+        '<br>' + esc(t.rule);
+      $('#aD2W', el).hidden = mode !== 'day';
+      $('#aTW', el).hidden = mode !== 'time';
+      $('#aD1L', el).textContent = mode === 'day' ? '開始日期' : '日期';
+      var a = $('#aD1', el).value, z = mode === 'day' ? $('#aD2', el).value : a, msg = '', bad = false;
+      if (!a || (mode === 'day' && (!z || z < a))) { msg = '請確認日期'; bad = true; }
+      else {
+        var d = 0, hr = 0;
+        if (mode === 'day') { d = countDays(a, z, t.calendar); if (!d) { msg = '這段期間都是週末或國定假日'; bad = true; } }
+        else if (!t.calendar && isOff(a)) { msg = a + ' 是週末或國定假日'; bad = true; }
+        else {
+          var t1 = t2m($('#aT1', el).value), t2 = t2m($('#aT2', el).value);
+          if (t2 <= t1) { msg = '結束時間要晚於開始時間'; bad = true; }
+          else { hr = workHours(t1, t2); if (!hr) { msg = '所選時間都在午休，不需請假'; bad = true; } }
+        }
+        if (!bad) {
+          msg = '共 <b>' + amt(d, hr) + '</b>' + (mode === 'day' ? '（' + (t.calendar ? '以日曆天計' : '已扣除週末與國定假日') + '）'
+            : '（' + $('#aT1', el).value + '～' + $('#aT2', el).value + (lunchIn(t1, t2) ? '，已扣除午休 1 小時' : '') + '）');
+          if (t.name === '特休') {
+            var left = my.bal.left, need = d + hr / 8;
+            msg += '<br>特休可再請 ' + left + ' 天' + (need > left ? '，<span class="warnTxt">不足！</span>' : '，送出後剩 ' + Math.round((left - need) * 100) / 100 + ' 天');
+            if (need > left) bad = true;
+          }
+        }
+      }
+      $('#aCalc', el).innerHTML = msg;
+      $('#aCalc', el).className = 'note' + (bad ? ' w' : '');
+      $('#aGo', el).disabled = bad || proofBad;
+      $('#aGo', el).textContent = proofBad ? '請先附上請假證明' : '送出給主管審核';
+    }
+    $('#aType', el).onchange = upd;
+    $('#aD1', el).onchange = function () { if ($('#aD2', el).value < this.value) $('#aD2', el).value = this.value; upd(); };
+    $('#aD2', el).onchange = upd; $('#aT1', el).onchange = upd; $('#aT2', el).onchange = upd;
+    Array.prototype.forEach.call($('#aMode', el).children, function (b) {
+      b.onclick = function () {
+        mode = b.dataset.m;
+        Array.prototype.forEach.call($('#aMode', el).children, function (x) { x.className = x === b ? 'on' : ''; });
+        upd();
+      };
+    });
+    upd();
+    $('#aGo', el).onclick = function () {
+      var p = { type: $('#aType', el).value, mode: mode, start: $('#aD1', el).value, end: mode === 'day' ? $('#aD2', el).value : $('#aD1', el).value,
+        from: $('#aT1', el).value, to: $('#aT2', el).value, reason: $('#aReason', el).value,
+        files: typeOf($('#aType', el).value).proof ? picked.map(function (f) { return { name: f.name, mime: f.mime, data: f.data }; }) : [] };
+      call('submit', p).then(function (r) { s.close(); toast('已送出，單號 ' + r.no + '，等待主管審核'); viewMy(); });
+    };
+  }
+
+  /* ---------------- 待審核 ---------------- */
+  function viewPend() {
+    call('pending', {}, true).then(function (list) {
+      B.pending = list.length; drawNav();
+      main.innerHTML = '<div class="card"><h2>待審核假單</h2>' +
+        (list.length ? list.map(function (l) { return leaveCard(l, 'pend'); }).join('') : '<div class="empty">目前沒有待審核的假單 👍</div>') + '</div>';
+      bindCards();
+    });
+  }
+
+  /* ---------------- 審核紀錄 ---------------- */
+  function viewHist() {
+    call('history', { year: year }, true).then(function (list) {
+      var names = {}; list.forEach(function (l) { names[l.name] = 1; });
+      main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">審核紀錄</h2><div class="sp"></div>' +
+        '<select id="hName" style="width:auto"><option value="">全部員工</option>' + Object.keys(names).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
+        yearSel('ySel') + '</div><div id="hList" style="margin-top:12px"></div></div>';
+      function draw() {
+        var n = $('#hName').value, rows = list.filter(function (l) { return !n || l.name === n; });
+        $('#hList').innerHTML = rows.length ? rows.map(function (l) { return leaveCard(l, 'hist'); }).join('') : '<div class="empty">沒有紀錄</div>';
+        bindCards();
+      }
+      $('#hName').onchange = draw;
+      $('#ySel').onchange = function () { year = +this.value; viewHist(); };
+      draw();
+    });
+  }
+
+  /* ---------------- 員工假況 ---------------- */
+  function viewOv() {
+    call('overview', { year: year }, true).then(function (list) {
+      var cols = ['事假', '病假'];
+      main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">員工假況</h2><div class="sp"></div>' + yearSel('ySel') + '</div>' +
+        '<p class="hint">單位：天。已核准的假才計入；括號內為審核中。</p><div class="tw"><table><thead><tr><th class="l">姓名</th><th>到職日</th>' +
+        '<th>特休<br>可休</th><th>特休<br>已休</th><th>特休<br>剩餘</th><th>事假</th><th>病假</th><th>其他</th>' + (B.isAdmin ? '<th>主管</th>' : '') + '</tr></thead><tbody>' +
+        (list.map(function (e) {
+          var oth = 0; Object.keys(e.sum).forEach(function (k) { if (k !== '特休' && cols.indexOf(k) < 0) oth += e.sum[k].ok; });
+          var c = function (k) { var s = e.sum[k]; return s ? s.ok + (s.pending ? ' <span class="hint">(' + s.pending + ')</span>' : '') : '0'; };
+          return '<tr><td class="l"><b>' + esc(e.name) + '</b><div class="hint">' + esc(e.title || '') + '</div></td><td>' + esc(e.bal.hire) + '</td>' +
+            '<td>' + e.bal.quota + '</td><td>' + e.bal.used + (e.bal.pending ? ' <span class="hint">(' + e.bal.pending + ')</span>' : '') + '</td>' +
+            '<td' + (e.bal.remain < 0 ? ' class="warnTxt"' : '') + '><b>' + e.bal.remain + '</b></td><td>' + c('事假') + '</td><td>' + c('病假') + '</td>' +
+            '<td>' + Math.round(oth * 100) / 100 + '</td>' + (B.isAdmin ? '<td>' + esc(e.sup || '管理員') + '</td>' : '') + '</tr>';
+        }).join('') || '<tr><td colspan="9" class="empty">沒有資料</td></tr>') + '</tbody></table></div></div>';
+      $('#ySel').onchange = function () { year = +this.value; viewOv(); };
+    });
+  }
+
+  /* ---------------- 假別說明 ---------------- */
+  function viewTypes() {
+    main.innerHTML = '<div class="card"><h2>假別與給薪說明</h2><p class="hint">' +
+      '<span class="rate r0">工資照給</span>　<span class="rate r50">半薪</span>　<span class="rate r100">不給薪</span></p>' +
+      B.types.map(function (t) {
+        return '<div class="lv"><div class="top"><span class="ty">' + esc(t.name) + '</span><span class="rate ' + rateCls(t.rate) + '">' + rateTxt(t.rate) + '</span>' +
+          (t.limit ? '<span class="chip">上限 ' + t.limit + ' 天</span>' : '') + '</div>' +
+          '<div class="meta" style="color:var(--ink)">' + esc(t.rule) + '</div>' +
+          (t.proof ? '<div class="meta">📎 請假證明（' + (t.proof.need === '必附' ? '必附' : '可不附') + '）：' + esc(t.proof.hint) + '</div>' : '') + '</div>';
+      }).join('') + '</div>';
+  }
+
+  /* ---------------- 帳號管理 ---------------- */
+  function viewAcct() {
+    call('emps', {}, true).then(function (list) {
+      var sups = list.filter(function (e) { return e['角色'] === '主管' || e['角色'] === '管理員'; }).map(function (e) { return e['姓名']; });
+      main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">帳號管理</h2><div class="sp"></div><button class="pri sm" id="eAdd">＋ 新增員工</button></div>' +
+        '<p class="hint">「主管」欄決定誰審核這位員工的假單；留白＝由管理員審核。要讓某人能審核別人，先把他的角色設成「主管」。' +
+        '有填 Email 的人，送單／審核結果會收到通知信。</p><div class="tw"><table><thead><tr><th class="l">姓名</th><th>角色</th><th>主管</th><th>在職</th><th>密碼</th><th></th></tr></thead><tbody>' +
+        list.map(function (e, i) {
+          return '<tr><td class="l"><b>' + esc(e['姓名']) + '</b><div class="hint">' + esc([e['部門'], e['職稱'], e['到職日期']].filter(Boolean).join('・')) + '</div></td>' +
+            '<td>' + esc(e['角色'] || '員工') + '</td><td>' + esc(e['角色'] === '管理員' ? '—' : (e['主管'] || '（管理員）')) + '</td>' +
+            '<td>' + (e['在職'] === 'N' ? '<span class="chip bad">離職</span>' : '在職') + '</td>' +
+            '<td><button class="sm" data-pin="' + i + '">重設</button></td><td><button class="sm" data-ed="' + i + '">編輯</button></td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      Array.prototype.forEach.call(main.querySelectorAll('[data-ed]'), function (b) { b.onclick = function () { empDialog(list[+b.dataset.ed], sups); }; });
+      Array.prototype.forEach.call(main.querySelectorAll('[data-pin]'), function (b) {
+        b.onclick = function () {
+          var e = list[+b.dataset.pin];
+          if (!confirm('重設「' + e['姓名'] + '」的密碼？舊密碼會失效。')) return;
+          call('resetPin', { name: e['姓名'] }).then(function (r) {
+            sheet('新密碼', '<p>「' + esc(e['姓名']) + '」的新密碼：</p><p style="font-size:34px;font-weight:700;letter-spacing:8px;text-align:center">' + r.pin + '</p><p class="hint">請告知本人，登入後可自行修改。</p>');
+          });
+        };
+      });
+      $('#eAdd').onclick = function () { empDialog(null, sups); };
+    });
+  }
+
+  function empDialog(e, sups) {
+    var isNew = !e; e = e || { '角色': '員工', '在職': 'Y', '部門': '生產部' };
+    var f = function (k, label, type, ph) {
+      return '<div><label class="f">' + label + '</label><input data-k="' + k + '" type="' + (type || 'text') + '" value="' + esc(e[k] || '') + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>';
+    };
+    var s = sheet(isNew ? '新增員工' : '編輯：' + e['姓名'],
+      (isNew ? '<label class="f">姓名</label><input data-k="姓名" value="">' : '') +
+      '<div class="grid2">' + f('部門', '部門') + f('職稱', '職稱') + f('到職日期', '到職日期', 'date') + f('離職日期', '離職日期', 'date') +
+      '<div><label class="f">角色</label><select data-k="角色">' + ['員工', '主管', '管理員'].map(function (r) { return '<option' + (r === (e['角色'] || '員工') ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="f">審核主管</label><select data-k="主管"><option value="">（管理員）</option>' + sups.filter(function (n) { return n !== e['姓名']; }).map(function (n) { return '<option' + (n === e['主管'] ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="f">在職</label><select data-k="在職"><option value="Y">在職</option><option value="N"' + (e['在職'] === 'N' ? ' selected' : '') + '>離職（不能登入）</option></select></div>' +
+      f('特休天數(手動)', '特休天數（手動，留白＝依年資自動）', 'number') + '</div>' +
+      f('Email', 'Email（選填，用來收通知）', 'email') +
+      '<button class="pri big" id="eSave" style="margin-top:14px">儲存</button>');
+    $('#eSave', s.el).onclick = function () {
+      var p = { '姓名': isNew ? '' : e['姓名'] };
+      Array.prototype.forEach.call(s.el.querySelectorAll('[data-k]'), function (x) { p[x.dataset.k] = x.value.trim(); });
+      call('saveEmp', p).then(function (r) {
+        s.close();
+        if (r.created) sheet('已新增', '<p>「' + esc(p['姓名']) + '」的初始密碼：</p><p style="font-size:34px;font-weight:700;letter-spacing:8px;text-align:center">' + r.pin + '</p>');
+        else toast('已儲存');
+        viewAcct();
+      });
+    };
+  }
+
+  function pinDialog() {
+    var s = sheet('修改密碼', '<label class="f">原密碼</label><input id="p0" type="password" inputmode="numeric" maxlength="4">' +
+      '<label class="f">新密碼（4 位數字）</label><input id="p1" type="password" inputmode="numeric" maxlength="4">' +
+      '<label class="f">再輸入一次</label><input id="p2" type="password" inputmode="numeric" maxlength="4">' +
+      '<button class="pri big" id="pGo" style="margin-top:14px">確認修改</button>');
+    $('#pGo', s.el).onclick = function () {
+      var a = $('#p1', s.el).value, b = $('#p2', s.el).value;
+      if (!/^\d{4}$/.test(a)) return toast('新密碼請輸入 4 位數字', true);
+      if (a !== b) return toast('兩次輸入的新密碼不同', true);
+      call('changePin', { old: $('#p0', s.el).value, pin: a }).then(function () { s.close(); toast('密碼已修改'); });
+    };
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
