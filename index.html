@@ -678,7 +678,6 @@ td.l,th.l{text-align:left;white-space:normal}
       '<div><label class="f">在職</label><select data-k="在職"><option value="Y">在職</option><option value="N"' + (e['在職'] === 'N' ? ' selected' : '') + '>離職（不能登入）</option></select></div>' +
       f('特休天數(手動)', '特休天數（手動，留白＝依年資自動）', 'number') + '</div>' +
       f('Email', 'Email（選填，用來收通知）', 'email') +
-      f('行事曆稱呼', '行事曆稱呼（選填，例：阿丞；留白用姓名）', 'text', '例：阿丞') +
       '<button class="pri big" id="eSave" style="margin-top:14px">儲存</button>');
     $('#eSave', s.el).onclick = function () {
       var p = { '姓名': isNew ? '' : e['姓名'] };
