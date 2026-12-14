@@ -67,6 +67,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a9c8ff;outline-offset
 .lv .meta{font-size:13px;color:var(--muted);margin-top:4px}
 .lv .act{display:flex;gap:8px;margin-top:10px}
 .lv .act button{flex:1}
+.cal{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;position:sticky;top:-16px;background:#fff;z-index:2}
+.cal .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cal .hd b{flex:1;text-align:center;font-size:16px}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal .w{font-size:12px;text-align:center;color:var(--muted)}
+.cal .w.off{color:var(--bad)}
+.cal .d{position:relative;min-height:40px;border-radius:7px;font-size:13px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f6f8fb;border:2px solid transparent;cursor:default}
+.cal .d.off{color:var(--bad);background:#fbf1f1}
+.cal .d.ok{background:var(--ok);color:#fff;cursor:pointer}
+.cal .d.pd{background:#ffd36b;color:#5a4300;cursor:pointer}
+.cal .d.x{cursor:pointer}
+.cal .d.x::after{content:'';position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:#9aa6b8}
+.cal .d.sel{border-color:var(--brand)}
+.cal .d small{font-size:10px;opacity:.9}
+.cal .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:8px}
+.cal .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.wkStat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0 2px;font-size:12px;text-align:center}
+.wkStat div{background:var(--gray-bg);border-radius:6px;padding:3px 0}
+.wkStat b{display:block;font-size:15px;color:var(--ink)}
+.lv.hl{box-shadow:0 0 0 2px var(--accent)}
+.chip.br{background:#ede4ff;color:#5b3cc4}
 button.nm{background:none;border:0;padding:0;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-align:left}
 .chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--gray-bg);color:#46536a;white-space:nowrap}
 .chip.p{background:var(--warn-bg);color:var(--warn)}
@@ -659,14 +680,105 @@ td.l,th.l{text-align:left;white-space:normal}
     });
   }
 
-  /* 員工假況 → 點人名：看這位員工當年度的請假紀錄 */
-  function empLeaves(name) {
+  /* 員工假況 → 點人名：上方月曆＋下方這位員工當年度的請假紀錄，兩邊互相對應 */
+  function empLeaves(name, keepMonth) {
     call('empLeaves', { name: name, year: year }).then(function (list) {
+      var LIVE = { '已核准': 'ok', '待審核': 'pd' };        // 月曆上要上色的狀態；其他（退回、取消、撤銷）只標灰點
+      var byDay = {};                                      // 日期 → 這天有哪些假單（list 的索引）
+      var days = function (l) { var a = [], z = l.end || l.start; for (var d = l.start; d <= z; d = addDay(d, 1)) a.push(d); return a; };
+      list.forEach(function (l, i) { days(l).forEach(function (d) { (byDay[d] = byDay[d] || []).push(i); }); });
+
+      /* 接連假日：整天的假，前一天或後一天剛好是週末／國定假日 */
+      var hourly = function (l) { return !l.days && l.hours > 0; };   // 依時間請假（含薪資平台匯入、沒有起訖時間的）
+      var bridge = function (l) { return !hourly(l) && LIVE[l.status] && (isOff(addDay(l.start, -1)) || isOff(addDay(l.end || l.start, 1))); };
+
+      /* 星期統計（已核准＋審核中，只算上班日；依時間請假換算成天） */
+      var wk = [0, 0, 0, 0, 0, 0, 0];
+      list.forEach(function (l) {
+        if (!LIVE[l.status]) return;
+        days(l).forEach(function (d) {
+          if (isOff(d)) return;
+          var p = d.split('-'); wk[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] += hourly(l) ? l.hours / 8 : 1;
+        });
+      });
+      var r2 = function (x) { return Math.round(x * 100) / 100; };
+
       var cnt = {}; list.forEach(function (l) { cnt[l.status] = (cnt[l.status] || 0) + 1; });
+      var cards = list.map(function (l) {
+        var h = leaveCard(l, 'hist');
+        return bridge(l) ? h.replace('<div class="sp"></div>', '<span class="chip br">接連假日</span><div class="sp"></div>') : h;
+      }).join('');
       var s = sheet(name + '・' + year + ' 年請假紀錄',
-        '<p class="hint">共 ' + list.length + ' 張' + (list.length ? '：' + Object.keys(cnt).map(function (k) { return esc(k) + ' ' + cnt[k]; }).join('、') : '') + '</p>' +
-        (list.length ? list.map(function (l) { return leaveCard(l, 'hist'); }).join('') : '<div class="empty">' + year + ' 年沒有假單</div>'));
-      bindCards(s.el, function () { s.close(); viewOv(); empLeaves(name); });
+        '<div class="cal" id="cal"></div>' +
+        '<div class="hint" style="font-size:12px">' + year + ' 年各星期幾請假天數（已核准＋審核中，不含假日）</div>' +
+        '<div class="wkStat">' + [1, 2, 3, 4, 5].map(function (i) { return '<div>週' + WK[i] + '<b>' + r2(wk[i]) + '</b></div>'; }).join('') + '</div>' +
+        '<p class="hint" style="margin:8px 0">共 ' + list.length + ' 張' + (list.length ? '：' + Object.keys(cnt).map(function (k) { return esc(k) + ' ' + cnt[k]; }).join('、') : '') +
+        '。點月曆上的日期可找到對應假單，點假單可在月曆上標出日期。</p>' +
+        (list.length ? cards : '<div class="empty">' + year + ' 年沒有假單</div>'));
+      var root = s.el, cal = $('#cal', root);
+
+      /* 預設月份：保留目前看的月份 → 最近一張假單 → 今年就看本月 → 1 月 */
+      var thisYear = +B.today.slice(0, 4);
+      var month = keepMonth || (list.length ? +list[0].start.slice(5, 7) : (year === thisYear ? +B.today.slice(5, 7) : 1));
+      var sel = [];                                        // 月曆上框起來的日期
+
+      function draw() {
+        var first = new Date(year, month - 1, 1), n = new Date(year, month, 0).getDate();
+        var h = '<div class="hd"><button class="sm" data-m="-1"' + (month === 1 ? ' disabled' : '') + '>‹</button><b>' + year + ' 年 ' + month + ' 月</b>' +
+          '<button class="sm" data-m="1"' + (month === 12 ? ' disabled' : '') + '>›</button></div><div class="g">';
+        for (var w = 0; w < 7; w++) h += '<div class="w' + (w === 0 || w === 6 ? ' off' : '') + '">' + WK[w] + '</div>';
+        for (var b = 0; b < first.getDay(); b++) h += '<div></div>';
+        for (var d = 1; d <= n; d++) {
+          var ds = year + '-' + ('0' + month).slice(-2) + '-' + ('0' + d).slice(-2), idx = byDay[ds] || [];
+          var live = idx.filter(function (i) { return LIVE[list[i].status]; }), cls = 'd';
+          var main0 = live.length ? list[live[0]] : null;
+          if (isOff(ds)) cls += ' off';
+          if (main0) cls += ' ' + LIVE[main0.status];       // 同一天有多張時，以第一張（日期最新）上色
+          else if (idx.length) cls += ' x';
+          if (sel.indexOf(ds) >= 0) cls += ' sel';
+          var tag = main0 ? (hourly(main0) ? r2(main0.hours) + 'h' : main0.type.slice(0, 2)) : '';
+          h += '<div class="' + cls + '" data-d="' + ds + '">' + d + (tag ? '<small>' + esc(tag) + '</small>' : '') + '</div>';
+        }
+        h += '</div><div class="lg"><span><i style="background:var(--ok)"></i>已核准</span><span><i style="background:#ffd36b"></i>審核中</span>' +
+          '<span><i style="background:#9aa6b8;border-radius:50%;width:7px;height:7px"></i>退回／取消／撤銷</span><span><i style="background:#fbf1f1;border:1px solid #e9c6c6"></i>假日</span></div>';
+        cal.innerHTML = h;
+        Array.prototype.forEach.call(cal.querySelectorAll('[data-m]'), function (b) {
+          b.onclick = function () { month += +b.dataset.m; draw(); };
+        });
+        Array.prototype.forEach.call(cal.querySelectorAll('[data-d]'), function (c) {
+          var idx = byDay[c.dataset.d];
+          if (!idx) return;
+          c.onclick = function () { pick(idx, true); };
+        });
+      }
+
+      /* 標出假單：卡片加框、月曆框出日期；fromCal＝從月曆點的，就捲到卡片 */
+      function pick(idx, fromCal) {
+        sel = [];
+        idx.forEach(function (i) { sel = sel.concat(days(list[i])); });
+        Array.prototype.forEach.call(root.querySelectorAll('.lv'), function (c) { c.classList.remove('hl'); });
+        idx.forEach(function (i) {
+          var c = root.querySelector('.lv[data-no="' + list[i].no + '"]');
+          if (c) {
+            c.classList.add('hl');
+            if (fromCal && i === idx[0]) {                  // 捲到月曆正下方（月曆是置頂的，不要被它蓋住）
+              var box = $('.sheet', root);
+              box.scrollTo({ top: box.scrollTop + c.getBoundingClientRect().top - cal.getBoundingClientRect().bottom - 8, behavior: 'smooth' });
+            }
+          }
+        });
+        if (!fromCal && idx.length) month = +list[idx[0]].start.slice(5, 7);
+        draw();
+      }
+
+      Array.prototype.forEach.call(root.querySelectorAll('.lv'), function (c) {
+        c.addEventListener('click', function (e) {
+          if (e.target.closest('button')) return;           // 證明文件、撤銷等按鈕照原本動作
+          for (var i = 0; i < list.length; i++) if (list[i].no === c.dataset.no) return pick([i], false);
+        });
+      });
+      draw();
+      bindCards(root, function () { s.close(); viewOv(); empLeaves(name, month); });
     });
   }
 
