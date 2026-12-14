@@ -8,35 +8,40 @@
 <link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
-<meta name="theme-color" content="#22304a">
+<meta name="theme-color" content="#0d6a8c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="請假系統">
 <style>
 :root{
-  --bg:#eef1f5; --panel:#fff; --ink:#1d2430; --muted:#6b7686; --line:#d9dee7;
-  --brand:#22304a; --accent:#1f6feb; --accent-d:#1552b8;
+  --bg:#eef5f4; --panel:#fff; --ink:#1b2b30; --muted:#607479; --line:#d5e3e1;
+  --brand:#0d6a8c; --brand-2:#2b8560; --accent:#117aa8; --accent-d:#0c6188; --leaf:#8cc65a;
   --ok:#0f8a4c; --ok-bg:#e2f4e9; --warn:#a86a00; --warn-bg:#fff3d6; --bad:#c62828; --bad-bg:#fdeaea;
-  --gray-bg:#eceff3;
+  --gray-bg:#e9f1f0; --soft:#f1f7f6;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-header{background:var(--brand);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
-header .t{font-weight:700;font-size:16px;letter-spacing:.5px}
-header .u{margin-left:auto;font-size:13px;color:#c9d4e8;display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-header button{background:transparent;border:1px solid #4a5c7e;color:#dfe7f5;padding:3px 9px;font-size:12px;border-radius:5px;white-space:nowrap}
-nav{background:#2d3d5c;display:flex;overflow-x:auto;position:sticky;top:45px;z-index:19}
-nav button{flex:0 0 auto;background:none;border:0;color:#c6d2e6;font:inherit;font-size:14px;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
-nav button.on{color:#fff;border-bottom-color:#ffd166;background:#34476b}
+.bar{position:sticky;top:0;z-index:20}
+header{background:linear-gradient(100deg,var(--brand) 0%,#14808f 55%,var(--brand-2) 100%);color:#fff;padding:9px 16px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--leaf)}
+header .brand{display:flex;align-items:center;gap:10px;min-width:0}
+header .logo{flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+header .logo svg{width:30px;height:29px}
+header .t{font-weight:700;font-size:18px;letter-spacing:2px;line-height:1.2;white-space:nowrap}
+header .co{font-size:11.5px;letter-spacing:1px;opacity:.9;white-space:nowrap;line-height:1.3}
+header .u{margin-left:auto;font-size:13px;color:#e3f3f2;display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+header button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.45);color:#fff;padding:3px 9px;font-size:12px;border-radius:5px;white-space:nowrap}
+nav{background:#0b5a70;display:flex;overflow-x:auto}
+nav button{flex:0 0 auto;background:none;border:0;color:#cfe7ea;font:inherit;font-size:14px;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:var(--leaf);background:#0e6a80}
 nav .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#e5484d;color:#fff;font-size:12px;line-height:18px;text-align:center}
 main{max-width:860px;margin:0 auto;padding:14px 16px 80px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
 h2{font-size:17px;margin:0 0 10px}
-h3{font-size:15px;margin:0 0 8px;color:#33405a}
+h3{font-size:15px;margin:0 0 8px;color:#24434a}
 .hint{font-size:13px;color:var(--muted)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .sp{flex:1}
-button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#f6f8fb;color:var(--ink);cursor:pointer}
+button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);cursor:pointer}
 button:active{transform:translateY(1px)}
 button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -47,13 +52,13 @@ button:disabled{opacity:.5;cursor:default}
 label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
 textarea{min-height:70px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:2px solid #a9c8ff;outline-offset:-1px}
+input:focus,select:focus,textarea:focus{outline:2px solid #8fd0e0;outline-offset:-1px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media (max-width:520px){.grid2{grid-template-columns:1fr}}
 
 /* 特休卡 */
 .bal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
-.bal div{background:#f5f7fa;border-radius:8px;padding:8px 4px}
+.bal div{background:var(--soft);border-radius:8px;padding:8px 4px}
 .bal .k{font-size:12px;color:var(--muted)}
 .bal .v{font-size:22px;font-weight:700}
 .bal .v.hl{color:var(--accent)}
@@ -63,7 +68,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a9c8ff;outline-offset
 .lv{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:10px;background:#fff}
 .lv .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lv .ty{font-weight:700}
-.lv .dt{color:#33405a}
+.lv .dt{color:#24434a}
 .lv .meta{font-size:13px;color:var(--muted);margin-top:4px}
 .lv .act{display:flex;gap:8px;margin-top:10px}
 .lv .act button{flex:1}
@@ -73,7 +78,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a9c8ff;outline-offset
 .cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .cal .w{font-size:12px;text-align:center;color:var(--muted)}
 .cal .w.off{color:var(--bad)}
-.cal .d{position:relative;min-height:40px;border-radius:7px;font-size:13px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f6f8fb;border:2px solid transparent;cursor:default}
+.cal .d{position:relative;min-height:40px;border-radius:7px;font-size:13px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--soft);border:2px solid transparent;cursor:default}
 .cal .d.off{color:var(--bad);background:#fbf1f1}
 .cal .d.ok{background:var(--ok);color:#fff;cursor:pointer}
 .cal .d.pd{background:#ffd36b;color:#5a4300;cursor:pointer}
@@ -102,14 +107,14 @@ button.nm{background:none;border:0;padding:0;font-weight:700;color:var(--accent)
 
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
-th{font-size:12px;color:var(--muted);font-weight:600;background:#f7f9fb}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#f3f8f7}
 td.l,th.l{text-align:left;white-space:normal}
 .tw{overflow-x:auto}
 /* 表格第一欄（姓名、假別）不換行，左右捲動時固定在左邊 */
 td.nw,th.nw{white-space:nowrap;position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line)}
-th.nw{background:#f7f9fb}
+th.nw{background:#f3f8f7}
 .warnTxt{color:var(--bad);font-weight:700}
-.note{background:#f5f7fa;border-left:3px solid var(--accent);padding:8px 10px;border-radius:4px;font-size:13px;margin-top:8px}
+.note{background:#eef7f6;border-left:3px solid var(--accent);padding:8px 10px;border-radius:4px;font-size:13px;margin-top:8px}
 .note.w{border-left-color:var(--bad);background:var(--bad-bg)}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{flex:1;border:0;border-radius:0;background:#fff;padding:9px 4px}
@@ -117,24 +122,28 @@ th.nw{background:#f7f9fb}
 .seg button+button{border-left:1px solid var(--line)}
 
 /* 登入 */
-.login{max-width:380px;margin:40px auto}
+.login{max-width:380px;margin:12px auto 40px}
+.hero{text-align:center;margin:28px auto 6px}
+.hero svg{width:64px;height:62px}
+.hero .t{font-size:22px;font-weight:700;letter-spacing:4px;color:var(--brand);margin-top:6px}
+.hero .co{font-size:13px;letter-spacing:2px;color:var(--brand-2)}
 .pin{display:flex;gap:10px;justify-content:center;margin:14px 0}
 .pin span{width:46px;height:54px;border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff}
 .pin span.f{border-color:var(--accent)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .pad button{font-size:22px;padding:12px 0;background:#fff}
 
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#22304a;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d4f5f;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
 .toast.on{opacity:1}.toast.err{background:var(--bad)}
 .mask{position:fixed;inset:0;background:rgba(20,28,40,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 18px 24px}
 @media (min-width:600px){.mask{align-items:center}.sheet{border-radius:14px}}
 .sheet h2{display:flex;align-items:center}
 .sheet h2 button{margin-left:auto}
-.busy{position:fixed;inset:0;background:rgba(255,255,255,.5);z-index:98;display:none;align-items:center;justify-content:center;font-size:14px;color:#33405a}
+.busy{position:fixed;inset:0;background:rgba(255,255,255,.5);z-index:98;display:none;align-items:center;justify-content:center;font-size:14px;color:#24434a}
 .busy.on{display:flex}
 .proofHint{font-size:13px;background:var(--warn-bg);color:#6b4a00;border-radius:6px;padding:7px 10px;margin-bottom:8px}
-.upl{display:block;text-align:center;border:2px dashed #b9c6da;border-radius:10px;padding:14px 10px;color:var(--accent);font-weight:700;cursor:pointer;background:#f7faff}
+.upl{display:block;text-align:center;border:2px dashed #9fc9cc;border-radius:10px;padding:14px 10px;color:var(--accent);font-weight:700;cursor:pointer;background:#f3fafa}
 .fileRow{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:8px;font-size:14px}
 .fileRow span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .must,.opt{font-size:11px;margin-left:6px;padding:1px 7px;border-radius:9px}
@@ -145,11 +154,22 @@ th.nw{background:#f7f9fb}
 </style>
 </head>
 <body>
+<!-- 益昌 logo（依公司 logo 的 CY 圖形繪製） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="ycG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="104" y2="100"><stop offset="0" stop-color="#1387c3"/><stop offset=".62" stop-color="#1a8db8"/><stop offset="1" stop-color="#47a79a"/></linearGradient>
+  <symbol id="ycLogo" viewBox="0 0 104 100"><g fill="none" stroke="url(#ycG)">
+    <path d="M104 8.5H52a41.5 41.5 0 0 0 0 83h52" stroke-width="9"/>
+    <path d="M28 27l23 32q13 16 26 0l23-32" stroke-width="8.5" stroke-linejoin="round"/>
+    <path d="M64 66v20" stroke-width="9"/></g></symbol>
+</defs></svg>
+<div class="bar">
 <header>
-  <div class="t" id="hTitle">請假系統</div>
+  <div class="brand"><span class="logo"><svg><use href="#ycLogo"/></svg></span>
+    <div><div class="t">請假系統</div><div class="co" id="hCo">益昌鋼鋁業門窗行</div></div></div>
   <div class="u" id="hUser"></div>
 </header>
 <nav id="nav" hidden></nav>
+</div>
 <main id="main"></main>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy">處理中…</div>
@@ -264,7 +284,8 @@ th.nw{background:#f7f9fb}
   /* ---------------- 登入 ---------------- */
   function showLogin(msg) {
     $('#nav').hidden = true; $('#hUser').innerHTML = '';
-    main.innerHTML = '<div class="login card"><h2>員工登入</h2>' +
+    main.innerHTML = '<div class="hero"><svg><use href="#ycLogo"/></svg><div class="t">請假系統</div><div class="co">' + esc($('#hCo').textContent) + '</div></div>' +
+      '<div class="login card"><h2>員工登入</h2>' +
       (msg ? '<div class="note w">' + esc(msg) + '</div>' : '') +
       '<label class="f">姓名</label><select id="lgName"><option value="">載入中…</option></select>' +
       '<label class="f">4 位數密碼</label><div class="pin" id="pinBox"><span></span><span></span><span></span><span></span></div>' +
@@ -312,7 +333,7 @@ th.nw{background:#f7f9fb}
     if (!getTok()) return showLogin();
     call('boot').then(function (b) {
       B = b;
-      $('#hTitle').textContent = (b.company ? b.company + '・' : '') + '請假系統';
+      if (b.company) $('#hCo').textContent = b.company;
       $('#hUser').innerHTML = esc(b.me.name) + (b.me.role !== '員工' ? '（' + esc(b.me.role) + '）' : '') +
         '<button id="btnMail">通知信箱</button><button id="btnPin">改密碼</button><button id="btnOut">登出</button>';
       $('#btnOut').onclick = function () { call('logout').then(function () { setTok(''); showLogin(); }); };
