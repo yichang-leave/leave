@@ -80,7 +80,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a9c8ff;outline-offset
 .cal .d.x{cursor:pointer}
 .cal .d.x::after{content:'';position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:#9aa6b8}
 .cal .d.sel{border-color:var(--brand)}
-.cal .d small{font-size:10px;opacity:.9}
+.cal .d small{font-size:10px;opacity:.9;white-space:nowrap}
+.cal .d.hn small{font-size:9px;color:var(--bad);opacity:1;letter-spacing:-.5px}
+.cal .hol{font-size:12px;color:var(--bad);margin-top:6px}
 .cal .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:8px}
 .cal .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 .wkStat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0 2px;font-size:12px;text-align:center}
@@ -103,6 +105,9 @@ th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;whit
 th{font-size:12px;color:var(--muted);font-weight:600;background:#f7f9fb}
 td.l,th.l{text-align:left;white-space:normal}
 .tw{overflow-x:auto}
+/* 員工假況：姓名不換行，左右捲動時固定在左邊 */
+td.nw,th.nw{white-space:nowrap;position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line)}
+th.nw{background:#f7f9fb}
 .warnTxt{color:var(--bad);font-weight:700}
 .note{background:#f5f7fa;border-left:3px solid var(--accent);padding:8px 10px;border-radius:4px;font-size:13px;margin-top:8px}
 .note.w{border-left-color:var(--bad);background:var(--bad-bg)}
@@ -663,12 +668,12 @@ td.l,th.l{text-align:left;white-space:normal}
     call('overview', { year: year }, true).then(function (list) {
       var cols = ['事假', '病假'];
       main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">員工假況</h2><div class="sp"></div>' + yearSel('ySel') + '</div>' +
-        '<p class="hint">單位：天。已核准的假才計入；括號內為審核中。</p><div class="tw"><table><thead><tr><th class="l">姓名</th><th>到職日</th>' +
+        '<p class="hint">單位：天。已核准的假才計入；括號內為審核中。</p><div class="tw"><table><thead><tr><th class="l nw">姓名</th><th>到職日</th>' +
         '<th>特休<br>可休</th><th>特休<br>已休</th><th>特休<br>剩餘</th><th>事假</th><th>病假</th><th>其他</th>' + (B.isAdmin ? '<th>主管</th>' : '') + '</tr></thead><tbody>' +
         (list.map(function (e) {
           var oth = 0; Object.keys(e.sum).forEach(function (k) { if (k !== '特休' && cols.indexOf(k) < 0) oth += e.sum[k].ok; });
           var c = function (k) { var s = e.sum[k]; return s ? s.ok + (s.pending ? ' <span class="hint">(' + s.pending + ')</span>' : '') : '0'; };
-          return '<tr><td class="l"><button class="nm" data-emp="' + esc(e.name) + '">' + esc(e.name) + '</button><div class="hint">' + esc(e.title || '') + '</div></td><td>' + esc(e.bal.hire) + '</td>' +
+          return '<tr><td class="l nw"><button class="nm" data-emp="' + esc(e.name) + '">' + esc(e.name) + '</button><div class="hint">' + esc(e.title || '') + '</div></td><td>' + esc(e.bal.hire) + '</td>' +
             '<td>' + e.bal.quota + '</td><td>' + e.bal.used + (e.bal.pending ? ' <span class="hint">(' + e.bal.pending + ')</span>' : '') + '</td>' +
             '<td' + (e.bal.remain < 0 ? ' class="warnTxt"' : '') + '><b>' + e.bal.remain + '</b></td><td>' + c('事假') + '</td><td>' + c('病假') + '</td>' +
             '<td>' + Math.round(oth * 100) / 100 + '</td>' + (B.isAdmin ? '<td>' + esc(e.sup || '管理員') + '</td>' : '') + '</tr>';
@@ -723,7 +728,7 @@ td.l,th.l{text-align:left;white-space:normal}
       var sel = [];                                        // 月曆上框起來的日期
 
       function draw() {
-        var first = new Date(year, month - 1, 1), n = new Date(year, month, 0).getDate();
+        var first = new Date(year, month - 1, 1), n = new Date(year, month, 0).getDate(), mon = [];
         var h = '<div class="hd"><button class="sm" data-m="-1"' + (month === 1 ? ' disabled' : '') + '>‹</button><b>' + year + ' 年 ' + month + ' 月</b>' +
           '<button class="sm" data-m="1"' + (month === 12 ? ' disabled' : '') + '>›</button></div><div class="g">';
         for (var w = 0; w < 7; w++) h += '<div class="w' + (w === 0 || w === 6 ? ' off' : '') + '">' + WK[w] + '</div>';
@@ -736,11 +741,15 @@ td.l,th.l{text-align:left;white-space:normal}
           if (main0) cls += ' ' + LIVE[main0.status];       // 同一天有多張時，以第一張（日期最新）上色
           else if (idx.length) cls += ' x';
           if (sel.indexOf(ds) >= 0) cls += ' sel';
-          var tag = main0 ? (hourly(main0) ? r2(main0.hours) + 'h' : main0.type.slice(0, 2)) : '';
-          h += '<div class="' + cls + '" data-d="' + ds + '">' + d + (tag ? '<small>' + esc(tag) + '</small>' : '') + '</div>';
+          var hn = (B.holidayNames || {})[ds];
+          var tag = main0 ? (hourly(main0) ? r2(main0.hours) + 'h' : main0.type.slice(0, 2)) : (hn ? hn[0] : '');
+          if (hn && !main0) cls += ' hn';
+          if (hn) mon.push(month + '/' + d + ' ' + hn[1]);
+          h += '<div class="' + cls + '" data-d="' + ds + '"' + (hn ? ' title="' + esc(hn[1]) + '"' : '') + '>' + d + (tag ? '<small>' + esc(tag) + '</small>' : '') + '</div>';
         }
         h += '</div><div class="lg"><span><i style="background:var(--ok)"></i>已核准</span><span><i style="background:#ffd36b"></i>審核中</span>' +
-          '<span><i style="background:#9aa6b8;border-radius:50%;width:7px;height:7px"></i>退回／取消／撤銷</span><span><i style="background:#fbf1f1;border:1px solid #e9c6c6"></i>假日</span></div>';
+          '<span><i style="background:#9aa6b8;border-radius:50%;width:7px;height:7px"></i>退回／取消／撤銷</span><span><i style="background:#fbf1f1;border:1px solid #e9c6c6"></i>假日</span></div>' +
+          (mon.length ? '<div class="hol">本月國定假日：' + mon.map(esc).join('、') + '</div>' : '');
         cal.innerHTML = h;
         Array.prototype.forEach.call(cal.querySelectorAll('[data-m]'), function (b) {
           b.onclick = function () { month += +b.dataset.m; draw(); };
