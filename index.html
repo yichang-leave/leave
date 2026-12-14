@@ -5,34 +5,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>益昌請假系統</title>
-<link rel="manifest" href="manifest.json?v=2">
-<link rel="icon" href="icon-192.png?v=2">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
-<meta name="theme-color" content="#0d6a8c">
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<meta name="theme-color" content="#1688c0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="請假系統">
 <style>
 :root{
-  --bg:#eef5f4; --panel:#fff; --ink:#1b2b30; --muted:#607479; --line:#d5e3e1;
-  --brand:#0d6a8c; --brand-2:#2b8560; --accent:#117aa8; --accent-d:#0c6188; --leaf:#8cc65a;
-  --ok:#0f8a4c; --ok-bg:#e2f4e9; --warn:#a86a00; --warn-bg:#fff3d6; --bad:#c62828; --bad-bg:#fdeaea;
-  --gray-bg:#e9f1f0; --soft:#f1f7f6;
+  --bg:#f1f7f9; --panel:#fff; --ink:#1c2e36; --muted:#5d7480; --line:#d6e6ec;
+  --brand:#1688c0; --brand-2:#5bb46e; --accent:#1584bb; --accent-d:#0f6d9c; --leaf:#8fcd5e; --sky:#4fb0d8; --green-d:#2f8f4e;
+  --ok:#3a9f57; --ok-bg:#e4f4e6; --warn:#a86a00; --warn-bg:#fff3d6; --bad:#c62828; --bad-bg:#fdeaea;
+  --gray-bg:#e8f1f5; --soft:#f2f8fa;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 .bar{position:sticky;top:0;z-index:20}
-header{background:linear-gradient(100deg,var(--brand) 0%,#14808f 55%,var(--brand-2) 100%);color:#fff;padding:9px 16px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--leaf)}
+header{background:linear-gradient(90deg,var(--brand) 0%,#2b9dcc 45%,#47ad78 75%,var(--brand-2) 100%);color:#fff;padding:9px 16px;display:flex;align-items:center;gap:10px;text-shadow:0 1px 1px rgba(0,0,0,.18)}
 header .brand{display:flex;align-items:center;gap:10px;min-width:0}
 header .logo{flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-header .logo svg{width:30px;height:29px}
+header .logo svg{width:28px;height:26px}
 header .t{font-weight:700;font-size:18px;letter-spacing:2px;line-height:1.2;white-space:nowrap}
 header .co{font-size:11.5px;letter-spacing:1px;opacity:.9;white-space:nowrap;line-height:1.3}
-header .u{margin-left:auto;font-size:13px;color:#e3f3f2;display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-header button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.45);color:#fff;padding:3px 9px;font-size:12px;border-radius:5px;white-space:nowrap}
-nav{background:#0b5a70;display:flex;overflow-x:auto}
-nav button{flex:0 0 auto;background:none;border:0;color:#cfe7ea;font:inherit;font-size:14px;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
-nav button.on{color:#fff;border-bottom-color:var(--leaf);background:#0e6a80}
+header .u{margin-left:auto;font-size:13px;color:#fff;font-weight:600;display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+header button{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.7);color:#fff;border-radius:999px !important;text-shadow:none;padding:3px 9px;font-size:12px;border-radius:5px;white-space:nowrap}
+nav{background:#fff;display:flex;overflow-x:auto;border-bottom:1px solid var(--line);box-shadow:0 1px 3px rgba(20,80,110,.06)}
+nav button{flex:0 0 auto;background:none;border:0;color:#3c6f86;font:inherit;font-size:14px;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--accent-d);font-weight:700;border-bottom-color:var(--brand-2);background:#eef7fb}
 nav .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#e5484d;color:#fff;font-size:12px;line-height:18px;text-align:center}
 main{max-width:860px;margin:0 auto;padding:14px 16px 80px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
@@ -43,16 +43,16 @@ h3{font-size:15px;margin:0 0 8px;color:#24434a}
 .sp{flex:1}
 button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);cursor:pointer}
 button:active{transform:translateY(1px)}
-button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.pri{background:linear-gradient(90deg,var(--accent),var(--sky));border-color:var(--accent);color:#fff}
+button.ok{background:linear-gradient(90deg,var(--ok),#6dbd5d);border-color:var(--ok);color:#fff}
 button.bad{background:#fff;border-color:#e5b4b4;color:var(--bad)}
 button.sm{padding:4px 10px;font-size:13px}
-button.big{width:100%;padding:12px;font-size:16px;font-weight:700}
+button.big{width:100%;padding:12px;font-size:16px;font-weight:700;border-radius:999px;letter-spacing:1px}
 button:disabled{opacity:.5;cursor:default}
 label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
 textarea{min-height:70px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:2px solid #8fd0e0;outline-offset:-1px}
+input:focus,select:focus,textarea:focus{outline:2px solid #9fd2ea;outline-offset:-1px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media (max-width:520px){.grid2{grid-template-columns:1fr}}
 
@@ -107,14 +107,14 @@ button.nm{background:none;border:0;padding:0;font-weight:700;color:var(--accent)
 
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
-th{font-size:12px;color:var(--muted);font-weight:600;background:#f3f8f7}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#f2f8fb}
 td.l,th.l{text-align:left;white-space:normal}
 .tw{overflow-x:auto}
 /* 表格第一欄（姓名、假別）不換行，左右捲動時固定在左邊 */
 td.nw,th.nw{white-space:nowrap;position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line)}
-th.nw{background:#f3f8f7}
+th.nw{background:#f2f8fb}
 .warnTxt{color:var(--bad);font-weight:700}
-.note{background:#eef7f6;border-left:3px solid var(--accent);padding:8px 10px;border-radius:4px;font-size:13px;margin-top:8px}
+.note{background:#eef6fb;border-left:3px solid var(--accent);padding:8px 10px;border-radius:4px;font-size:13px;margin-top:8px}
 .note.w{border-left-color:var(--bad);background:var(--bad-bg)}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{flex:1;border:0;border-radius:0;background:#fff;padding:9px 4px}
@@ -124,16 +124,16 @@ th.nw{background:#f3f8f7}
 /* 登入 */
 .login{max-width:380px;margin:12px auto 40px}
 .hero{text-align:center;margin:28px auto 6px}
-.hero svg{width:64px;height:62px}
+.hero svg{width:64px;height:60px}
 .hero .t{font-size:22px;font-weight:700;letter-spacing:4px;color:var(--brand);margin-top:6px}
-.hero .co{font-size:13px;letter-spacing:2px;color:var(--brand-2)}
+.hero .co{font-size:13px;letter-spacing:2px;color:var(--green-d)}
 .pin{display:flex;gap:10px;justify-content:center;margin:14px 0}
 .pin span{width:46px;height:54px;border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff}
 .pin span.f{border-color:var(--accent)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .pad button{font-size:22px;padding:12px 0;background:#fff}
 
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d4f5f;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#125f84;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
 .toast.on{opacity:1}.toast.err{background:var(--bad)}
 .mask{position:fixed;inset:0;background:rgba(20,28,40,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 18px 24px}
@@ -143,7 +143,7 @@ th.nw{background:#f3f8f7}
 .busy{position:fixed;inset:0;background:rgba(255,255,255,.5);z-index:98;display:none;align-items:center;justify-content:center;font-size:14px;color:#24434a}
 .busy.on{display:flex}
 .proofHint{font-size:13px;background:var(--warn-bg);color:#6b4a00;border-radius:6px;padding:7px 10px;margin-bottom:8px}
-.upl{display:block;text-align:center;border:2px dashed #9fc9cc;border-radius:10px;padding:14px 10px;color:var(--accent);font-weight:700;cursor:pointer;background:#f3fafa}
+.upl{display:block;text-align:center;border:2px dashed #a9d2e6;border-radius:10px;padding:14px 10px;color:var(--accent);font-weight:700;cursor:pointer;background:#f3f9fc}
 .fileRow{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:8px;font-size:14px}
 .fileRow span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .must,.opt{font-size:11px;margin-left:6px;padding:1px 7px;border-radius:9px}
@@ -157,7 +157,7 @@ th.nw{background:#f3f8f7}
 <!-- 益昌 logo（依公司 logo 的 CY 圖形繪製） -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="ycG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="104" y2="100"><stop offset="0" stop-color="#1387c3"/><stop offset=".62" stop-color="#1a8db8"/><stop offset="1" stop-color="#47a79a"/></linearGradient>
-  <symbol id="ycLogo" viewBox="0 0 104 100"><g fill="none" stroke="url(#ycG)">
+  <symbol id="ycLogo" viewBox="6 4 98 92"><g fill="none" stroke="url(#ycG)">
     <path d="M104 8.5H52a41.5 41.5 0 0 0 0 83h52" stroke-width="9"/>
     <path d="M28 27l23 32q13 16 26 0l23-32" stroke-width="8.5" stroke-linejoin="round"/>
     <path d="M64 66v20" stroke-width="9"/></g></symbol>
