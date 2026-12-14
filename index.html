@@ -669,14 +669,14 @@ th.nw{background:#f7f9fb}
       var cols = ['事假', '病假'];
       main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">員工假況</h2><div class="sp"></div>' + yearSel('ySel') + '</div>' +
         '<p class="hint">單位：天。已核准的假才計入；括號內為審核中。</p><div class="tw"><table><thead><tr><th class="l nw">姓名</th><th>到職日</th>' +
-        '<th>特休<br>可休</th><th>特休<br>已休</th><th>特休<br>剩餘</th><th>事假</th><th>病假</th><th>其他</th>' + (B.isAdmin ? '<th>主管</th>' : '') + '</tr></thead><tbody>' +
+        '<th>特休<br>可休</th><th>特休<br>已休</th><th>特休<br>剩餘</th><th>事假</th><th>病假</th><th>其他</th>' + '<th>審核主管</th>' + '</tr></thead><tbody>' +
         (list.map(function (e) {
           var oth = 0; Object.keys(e.sum).forEach(function (k) { if (k !== '特休' && cols.indexOf(k) < 0) oth += e.sum[k].ok; });
           var c = function (k) { var s = e.sum[k]; return s ? s.ok + (s.pending ? ' <span class="hint">(' + s.pending + ')</span>' : '') : '0'; };
           return '<tr><td class="l nw"><button class="nm" data-emp="' + esc(e.name) + '">' + esc(e.name) + '</button><div class="hint">' + esc(e.title || '') + '</div></td><td>' + esc(e.bal.hire) + '</td>' +
             '<td>' + e.bal.quota + '</td><td>' + e.bal.used + (e.bal.pending ? ' <span class="hint">(' + e.bal.pending + ')</span>' : '') + '</td>' +
             '<td' + (e.bal.remain < 0 ? ' class="warnTxt"' : '') + '><b>' + e.bal.remain + '</b></td><td>' + c('事假') + '</td><td>' + c('病假') + '</td>' +
-            '<td>' + Math.round(oth * 100) / 100 + '</td>' + (B.isAdmin ? '<td>' + esc(e.sup || '管理員') + '</td>' : '') + '</tr>';
+            '<td>' + Math.round(oth * 100) / 100 + '</td>' + '<td>' + esc(e.sup || '管理員') + '</td>' + '</tr>';
         }).join('') || '<tr><td colspan="9" class="empty">沒有資料</td></tr>') + '</tbody></table></div></div>';
       $('#ySel').onchange = function () { year = +this.value; viewOv(); };
       Array.prototype.forEach.call(main.querySelectorAll('[data-emp]'), function (b) {
