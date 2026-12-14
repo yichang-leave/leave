@@ -339,7 +339,7 @@ th.nw{background:#f2f8fb}
       $('#btnOut').onclick = function () { call('logout').then(function () { setTok(''); showLogin(); }); };
       $('#btnPin').onclick = pinDialog;
       $('#btnMail').onclick = function () { emailDialog(false); };
-      if (!b.takesLeave && tab === 'my') tab = 'pend';
+      tab = b.takesLeave ? 'my' : 'pend';   // 每次登入都回到預設分頁（同一台電腦換人登入時，不會停在上一位主管的分頁而顯示「沒有權限」）
       if (!b.me.email) { main.innerHTML = ''; return emailDialog(true); }   // 沒設定信箱前不能使用其他功能
       drawNav(); show(tab);
     });
