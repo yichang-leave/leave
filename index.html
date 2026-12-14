@@ -67,6 +67,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a9c8ff;outline-offset
 .lv .meta{font-size:13px;color:var(--muted);margin-top:4px}
 .lv .act{display:flex;gap:8px;margin-top:10px}
 .lv .act button{flex:1}
+button.nm{background:none;border:0;padding:0;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-align:left}
 .chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--gray-bg);color:#46536a;white-space:nowrap}
 .chip.p{background:var(--warn-bg);color:var(--warn)}
 .chip.ok{background:var(--ok-bg);color:var(--ok)}
@@ -418,21 +419,24 @@ td.l,th.l{text-align:left;white-space:normal}
     return h + '</div>';
   }
 
-  function bindCards() {
-    Array.prototype.forEach.call(main.querySelectorAll('[data-f]'), function (b) {
+  /* root：卡片所在的區塊（預設主畫面）；refresh：操作完成後重畫（預設重畫目前分頁） */
+  function bindCards(root, refresh) {
+    root = root || main;
+    refresh = refresh || function () { show(tab); };
+    Array.prototype.forEach.call(root.querySelectorAll('[data-f]'), function (b) {
       b.onclick = function () { showProof(b.closest('.lv').dataset.no, +b.dataset.f); };
     });
-    Array.prototype.forEach.call(main.querySelectorAll('[data-a]'), function (b) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-a]'), function (b) {
       var no = b.closest('.lv').dataset.no;
       b.onclick = function () {
         var a = b.dataset.a;
-        if (a === 'ok') call('decide', { no: no, ok: true }).then(function () { toast('已核准'); B.pending = Math.max(0, B.pending - 1); drawNav(); show(tab); });
+        if (a === 'ok') call('decide', { no: no, ok: true }).then(function () { toast('已核准'); B.pending = Math.max(0, B.pending - 1); drawNav(); refresh(); });
         if (a === 'rej') ask('退回假單', '退回原因（申請人會看到）', true).then(function (c) {
-          if (c != null) call('decide', { no: no, ok: false, comment: c }).then(function () { toast('已退回'); B.pending = Math.max(0, B.pending - 1); drawNav(); show(tab); });
+          if (c != null) call('decide', { no: no, ok: false, comment: c }).then(function () { toast('已退回'); B.pending = Math.max(0, B.pending - 1); drawNav(); refresh(); });
         });
-        if (a === 'cancel') { if (confirm('確定抽回這張假單？')) call('cancel', { no: no }).then(function () { toast('已抽回'); show(tab); }); }
+        if (a === 'cancel') { if (confirm('確定抽回這張假單？')) call('cancel', { no: no }).then(function () { toast('已抽回'); refresh(); }); }
         if (a === 'revoke') ask('撤銷已核准假單', '撤銷原因', true).then(function (c) {
-          if (c != null) call('revoke', { no: no, comment: c }).then(function () { toast('已撤銷'); show(tab); });
+          if (c != null) call('revoke', { no: no, comment: c }).then(function () { toast('已撤銷'); refresh(); });
         });
       };
     });
@@ -643,12 +647,26 @@ td.l,th.l{text-align:left;white-space:normal}
         (list.map(function (e) {
           var oth = 0; Object.keys(e.sum).forEach(function (k) { if (k !== '特休' && cols.indexOf(k) < 0) oth += e.sum[k].ok; });
           var c = function (k) { var s = e.sum[k]; return s ? s.ok + (s.pending ? ' <span class="hint">(' + s.pending + ')</span>' : '') : '0'; };
-          return '<tr><td class="l"><b>' + esc(e.name) + '</b><div class="hint">' + esc(e.title || '') + '</div></td><td>' + esc(e.bal.hire) + '</td>' +
+          return '<tr><td class="l"><button class="nm" data-emp="' + esc(e.name) + '">' + esc(e.name) + '</button><div class="hint">' + esc(e.title || '') + '</div></td><td>' + esc(e.bal.hire) + '</td>' +
             '<td>' + e.bal.quota + '</td><td>' + e.bal.used + (e.bal.pending ? ' <span class="hint">(' + e.bal.pending + ')</span>' : '') + '</td>' +
             '<td' + (e.bal.remain < 0 ? ' class="warnTxt"' : '') + '><b>' + e.bal.remain + '</b></td><td>' + c('事假') + '</td><td>' + c('病假') + '</td>' +
             '<td>' + Math.round(oth * 100) / 100 + '</td>' + (B.isAdmin ? '<td>' + esc(e.sup || '管理員') + '</td>' : '') + '</tr>';
         }).join('') || '<tr><td colspan="9" class="empty">沒有資料</td></tr>') + '</tbody></table></div></div>';
       $('#ySel').onchange = function () { year = +this.value; viewOv(); };
+      Array.prototype.forEach.call(main.querySelectorAll('[data-emp]'), function (b) {
+        b.onclick = function () { empLeaves(b.dataset.emp); };
+      });
+    });
+  }
+
+  /* 員工假況 → 點人名：看這位員工當年度的請假紀錄 */
+  function empLeaves(name) {
+    call('empLeaves', { name: name, year: year }).then(function (list) {
+      var cnt = {}; list.forEach(function (l) { cnt[l.status] = (cnt[l.status] || 0) + 1; });
+      var s = sheet(name + '・' + year + ' 年請假紀錄',
+        '<p class="hint">共 ' + list.length + ' 張' + (list.length ? '：' + Object.keys(cnt).map(function (k) { return esc(k) + ' ' + cnt[k]; }).join('、') : '') + '</p>' +
+        (list.length ? list.map(function (l) { return leaveCard(l, 'hist'); }).join('') : '<div class="empty">' + year + ' 年沒有假單</div>'));
+      bindCards(s.el, function () { s.close(); viewOv(); empLeaves(name); });
     });
   }
 
