@@ -401,7 +401,8 @@ th.nw{background:#f2f8fb}
         '<div><div class="k">審核中</div><div class="v">' + b.pending + '</div></div>' +
         '<div><div class="k">剩餘</div><div class="v hl">' + b.remain + '</div></div></div>' +
         '<p class="hint" style="margin:10px 0 0">單位：天（1 天＝8 小時）。到職日 ' + esc(b.hire || '—') +
-        '。本公司特休採曆年制，以每年 1 月 1 日的年資計算天數' + (b.pending ? '；扣除審核中後還可再請 <b>' + left + '</b> 天' : '') + '。</p></div>';
+        '。' + (b.manual ? '特休天數由管理員設定' : '本公司特休採曆年制，依勞動部方式按月數比例計算' +
+          (b.parts && b.parts.length ? '：' + b.parts.map(function (x) { return x.label + '（' + x.days + ' 天）分到今年 ' + x.part + ' 天'; }).join('＋') : '')) + (b.pending ? '；扣除審核中後還可再請 <b>' + left + '</b> 天' : '') + '。</p></div>';
 
       var keys = Object.keys(r.sum);
       if (keys.length) {
