@@ -204,13 +204,15 @@ td.l,th.l{text-align:left;white-space:normal}
     var c = st === '待審核' ? 'p' : st === '已核准' ? 'ok' : (st === '已退回' || st === '已撤銷') ? 'bad' : '';
     return '<span class="chip ' + c + '">' + esc(st) + '</span>';
   }
-  function sheet(title, html) {
+  function sheet(title, html, locked) {   // locked＝不能關閉，一定要完成
     var m = document.createElement('div'); m.className = 'mask';
-    m.innerHTML = '<div class="sheet"><h2>' + esc(title) + '<button class="sm" data-x>關閉</button></h2>' + html + '</div>';
+    m.innerHTML = '<div class="sheet"><h2>' + esc(title) + (locked ? '' : '<button class="sm" data-x>關閉</button>') + '</h2>' + html + '</div>';
     document.body.appendChild(m);
     var close = function () { m.remove(); };
-    $('[data-x]', m).onclick = close;
-    m.addEventListener('click', function (e) { if (e.target === m) close(); });
+    if (!locked) {
+      $('[data-x]', m).onclick = close;
+      m.addEventListener('click', function (e) { if (e.target === m) close(); });
+    }
     return { el: m, close: close };
   }
   function ask(title, label, required) {
@@ -285,12 +287,36 @@ td.l,th.l{text-align:left;white-space:normal}
       B = b;
       $('#hTitle').textContent = (b.company ? b.company + '・' : '') + '請假系統';
       $('#hUser').innerHTML = esc(b.me.name) + (b.me.role !== '員工' ? '（' + esc(b.me.role) + '）' : '') +
-        '<button id="btnPin">改密碼</button><button id="btnOut">登出</button>';
+        '<button id="btnMail">通知信箱</button><button id="btnPin">改密碼</button><button id="btnOut">登出</button>';
       $('#btnOut').onclick = function () { call('logout').then(function () { setTok(''); showLogin(); }); };
       $('#btnPin').onclick = pinDialog;
+      $('#btnMail').onclick = function () { emailDialog(false); };
       if (!b.takesLeave && tab === 'my') tab = 'pend';
+      if (!b.me.email) { main.innerHTML = ''; return emailDialog(true); }   // 沒設定信箱前不能使用其他功能
       drawNav(); show(tab);
     });
+  }
+
+  /* 收通知的 Email：第一次登入必填（forced），之後可從上方「通知信箱」修改 */
+  function emailDialog(forced) {
+    var s = sheet(forced ? '請設定收取通知的 Email' : '通知信箱',
+      (forced ? '<div class="note w">假單核准、退回、撤銷時，系統會寄信通知你。設定完成後才能開始使用請假系統。</div>' : '') +
+      '<label class="f">Email</label><input id="mAddr" type="email" autocomplete="email" placeholder="例：name@gmail.com" value="' + esc(B.me.email) + '">' +
+      '<label class="f">再輸入一次</label><input id="mAddr2" type="email" autocomplete="off">' +
+      '<p class="hint">儲存後會寄一封確認信到這個信箱，請確認有收到。</p>' +
+      '<button class="pri big" id="mGo" style="margin-top:10px">儲存</button>' +
+      (forced ? '<button class="big" id="mOut" style="margin-top:8px">登出</button>' : ''), forced);
+    $('#mGo', s.el).onclick = function () {
+      var a = $('#mAddr', s.el).value.trim(), b = $('#mAddr2', s.el).value.trim();
+      if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(a)) return toast('Email 格式不正確', true);
+      if (a !== b) return toast('兩次輸入的 Email 不同', true);
+      call('setEmail', { email: a }).then(function (r) {
+        B.me.email = r.email; s.close(); toast('已設定，確認信已寄出');
+        if (forced) { drawNav(); show(tab); }
+      });
+    };
+    if (forced) $('#mOut', s.el).onclick = function () { s.close(); call('logout').then(function () { setTok(''); showLogin(); }); };
+    setTimeout(function () { $(forced ? '#mAddr' : '#mAddr2', s.el).focus(); }, 50);
   }
 
   function drawNav() {
@@ -677,7 +703,7 @@ td.l,th.l{text-align:left;white-space:normal}
       '<div><label class="f">審核主管</label><select data-k="主管"><option value="">（管理員）</option>' + sups.filter(function (n) { return n !== e['姓名']; }).map(function (n) { return '<option' + (n === e['主管'] ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="f">在職</label><select data-k="在職"><option value="Y">在職</option><option value="N"' + (e['在職'] === 'N' ? ' selected' : '') + '>離職（不能登入）</option></select></div>' +
       f('特休天數(手動)', '特休天數（手動，留白＝依年資自動）', 'number') + '</div>' +
-      f('Email', 'Email（選填，用來收通知）', 'email') +
+      f('Email', 'Email（收通知用；留白的話本人登入時會被要求填寫）', 'email') +
       '<button class="pri big" id="eSave" style="margin-top:14px">儲存</button>');
     $('#eSave', s.el).onclick = function () {
       var p = { '姓名': isNew ? '' : e['姓名'] };
