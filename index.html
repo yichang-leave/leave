@@ -105,7 +105,7 @@ th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;whit
 th{font-size:12px;color:var(--muted);font-weight:600;background:#f7f9fb}
 td.l,th.l{text-align:left;white-space:normal}
 .tw{overflow-x:auto}
-/* 員工假況：姓名不換行，左右捲動時固定在左邊 */
+/* 表格第一欄（姓名、假別）不換行，左右捲動時固定在左邊 */
 td.nw,th.nw{white-space:nowrap;position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line)}
 th.nw{background:#f7f9fb}
 .warnTxt{color:var(--bad);font-weight:700}
@@ -384,10 +384,10 @@ th.nw{background:#f7f9fb}
 
       var keys = Object.keys(r.sum);
       if (keys.length) {
-        h += '<div class="card"><h3>' + r.year + ' 年請假統計（天）</h3><div class="tw"><table><thead><tr><th class="l">假別</th><th>給薪</th><th>已核准</th><th>審核中</th><th>上限</th></tr></thead><tbody>' +
+        h += '<div class="card"><h3>' + r.year + ' 年請假統計（天）</h3><div class="tw"><table><thead><tr><th class="l nw">假別</th><th>給薪</th><th>已核准</th><th>審核中</th><th>上限</th></tr></thead><tbody>' +
           keys.map(function (k) {
             var t = typeOf(k) || {}, s = r.sum[k], over = t.limit && s.ok + s.pending > t.limit;
-            return '<tr><td class="l">' + esc(k) + '</td><td>' + rateChip(k) + '</td><td>' + s.ok + '</td><td>' + (s.pending || '') + '</td>' +
+            return '<tr><td class="l nw">' + esc(k) + '</td><td>' + rateChip(k) + '</td><td>' + s.ok + '</td><td>' + (s.pending || '') + '</td>' +
               '<td' + (over ? ' class="warnTxt"' : '') + '>' + (k === '特休' ? b.quota : (t.limit || '—')) + '</td></tr>';
           }).join('') + '</tbody></table></div></div>';
       }
@@ -809,9 +809,10 @@ th.nw{background:#f7f9fb}
       var sups = list.filter(function (e) { return e['角色'] === '主管' || e['角色'] === '管理員'; }).map(function (e) { return e['姓名']; });
       main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">帳號管理</h2><div class="sp"></div><button class="pri sm" id="eAdd">＋ 新增員工</button></div>' +
         '<p class="hint">「主管」欄決定誰審核這位員工的假單；留白＝由管理員審核。要讓某人能審核別人，先把他的角色設成「主管」。' +
-        '有填 Email 的人，送單／審核結果會收到通知信。</p><div class="tw"><table><thead><tr><th class="l">姓名</th><th>角色</th><th>主管</th><th>在職</th><th>密碼</th><th></th></tr></thead><tbody>' +
+        '有填 Email 的人，送單／審核結果會收到通知信。</p><div class="tw"><table><thead><tr><th class="l nw">姓名</th><th>角色</th><th>主管</th><th>在職</th><th>密碼</th><th></th></tr></thead><tbody>' +
         list.map(function (e, i) {
-          return '<tr><td class="l"><b>' + esc(e['姓名']) + '</b><div class="hint">' + esc([e['部門'], e['職稱'], e['到職日期']].filter(Boolean).join('・')) + '</div></td>' +
+          return '<tr><td class="l nw"><b>' + esc(e['姓名']) + '</b><div class="hint">' + esc([e['部門'], e['職稱']].filter(Boolean).join('・')) + '</div>' +
+            (e['到職日期'] ? '<div class="hint">到職 ' + esc(e['到職日期']) + '</div>' : '') + '</td>' +
             '<td>' + esc(e['角色'] || '員工') + '</td><td>' + esc(e['角色'] === '管理員' ? '—' : (e['主管'] || '（管理員）')) + '</td>' +
             '<td>' + (e['在職'] === 'N' ? '<span class="chip bad">離職</span>' : '在職') + '</td>' +
             '<td><button class="sm" data-pin="' + i + '">重設</button></td><td><button class="sm" data-ed="' + i + '">編輯</button></td></tr>';
