@@ -218,6 +218,18 @@ th.nw{background:#f2f8fb}
     });
   }
 
+  /* 登入紀錄用的裝置簡述，例「iPhone・Safari」「Android・主畫面」 */
+  function devName() {
+    var u = navigator.userAgent || '';
+    var os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' :
+      /Windows/.test(u) ? 'Windows' : /Macintosh|Mac OS X/.test(u) ? 'Mac' : '其他';
+    var home = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    var br = /Line\//.test(u) ? 'LINE' : /FBAN|FBAV/.test(u) ? 'Facebook' : /EdgA?\/|EdgiOS/.test(u) ? 'Edge' :
+      /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
+    var w = home ? '主畫面' : br;
+    return os + (w ? '・' + w : '') + (IN_GAS ? '（Google 網址）' : '');
+  }
+
   function call(action, p, quiet) {
     if (!quiet) busy(true);
     return send(action, p).then(function (r) { busy(false); return r; }, function (e) {
@@ -317,7 +329,7 @@ th.nw{background:#f2f8fb}
       var name = $('#lgName').value;
       if (!name) { toast('請先選擇姓名', true); pin = ''; draw(); return; }
       try { localStorage.setItem('leave_last_name', name); } catch (e) {}
-      call('login', { name: name, pin: pin }).then(function (r) { setTok(r.token); document.onkeydown = null; start(); })
+      call('login', { name: name, pin: pin, dev: devName() }).then(function (r) { setTok(r.token); document.onkeydown = null; start(); })
         .catch(function () { pin = ''; draw(); });
     }
     call('names', {}, true).then(function (list) {
@@ -331,12 +343,12 @@ th.nw{background:#f2f8fb}
   /* ---------------- 主畫面 ---------------- */
   function start() {
     if (!getTok()) return showLogin();
-    call('boot').then(function (b) {
+    call('boot', { dev: devName() }).then(function (b) {
       B = b;
       if (b.company) $('#hCo').textContent = b.company;
       $('#hUser').innerHTML = esc(b.me.name) + (b.me.role !== '員工' ? '（' + esc(b.me.role) + '）' : '') +
         '<button id="btnMail">通知信箱</button><button id="btnPin">改密碼</button><button id="btnOut">登出</button>';
-      $('#btnOut').onclick = function () { call('logout').then(function () { setTok(''); showLogin(); }); };
+      $('#btnOut').onclick = function () { call('logout', { dev: devName() }).then(function () { setTok(''); showLogin(); }); };
       $('#btnPin').onclick = pinDialog;
       $('#btnMail').onclick = function () { emailDialog(false); };
       tab = b.takesLeave ? 'my' : 'pend';   // 每次登入都回到預設分頁（同一台電腦換人登入時，不會停在上一位主管的分頁而顯示「沒有權限」）
@@ -363,7 +375,7 @@ th.nw{background:#f2f8fb}
         if (forced) { drawNav(); show(tab); }
       });
     };
-    if (forced) $('#mOut', s.el).onclick = function () { s.close(); call('logout').then(function () { setTok(''); showLogin(); }); };
+    if (forced) $('#mOut', s.el).onclick = function () { s.close(); call('logout', { dev: devName() }).then(function () { setTok(''); showLogin(); }); };
     setTimeout(function () { $(forced ? '#mAddr' : '#mAddr2', s.el).focus(); }, 50);
   }
 
@@ -829,12 +841,13 @@ th.nw{background:#f2f8fb}
   function viewAcct() {
     call('emps', {}, true).then(function (list) {
       var sups = list.filter(function (e) { return e['角色'] === '主管' || e['角色'] === '管理員'; }).map(function (e) { return e['姓名']; });
-      main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">帳號管理</h2><div class="sp"></div><button class="pri sm" id="eAdd">＋ 新增員工</button></div>' +
+      main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">帳號管理</h2><div class="sp"></div><button class="sm" id="eLog">登入紀錄</button><button class="pri sm" id="eAdd" style="margin-left:6px">＋ 新增員工</button></div>' +
         '<p class="hint">「主管」欄決定誰審核這位員工的假單；留白＝由管理員審核。要讓某人能審核別人，先把他的角色設成「主管」。' +
         '有填 Email 的人，送單／審核結果會收到通知信。</p><div class="tw"><table><thead><tr><th class="l nw">姓名</th><th>角色</th><th>主管</th><th>在職</th><th>密碼</th><th></th></tr></thead><tbody>' +
         list.map(function (e, i) {
           return '<tr><td class="l nw"><b>' + esc(e['姓名']) + '</b><div class="hint">' + esc([e['部門'], e['職稱']].filter(Boolean).join('・')) + '</div>' +
-            (e['到職日期'] ? '<div class="hint">到職 ' + esc(e['到職日期']) + '</div>' : '') + '</td>' +
+            (e['到職日期'] ? '<div class="hint">到職 ' + esc(e['到職日期']) + '</div>' : '') +
+            '<div class="hint">最後使用 ' + (e['最後使用'] ? esc(e['最後使用']) : '—') + '</div></td>' +
             '<td>' + esc(e['角色'] || '員工') + '</td><td>' + esc(e['角色'] === '管理員' ? '—' : (e['主管'] || '（管理員）')) + '</td>' +
             '<td>' + (e['在職'] === 'N' ? '<span class="chip bad">離職</span>' : '在職') + '</td>' +
             '<td><button class="sm" data-pin="' + i + '">重設</button></td><td><button class="sm" data-ed="' + i + '">編輯</button></td></tr>';
@@ -850,6 +863,24 @@ th.nw{background:#f2f8fb}
         };
       });
       $('#eAdd').onclick = function () { empDialog(null, sups); };
+      $('#eLog').onclick = function () { loginLog(list.map(function (e) { return e['姓名']; }), ''); };
+    });
+  }
+
+  function loginLog(names, who) {
+    call('loginLog', { name: who }).then(function (rows) {
+      var opt = '<option value="">全部</option>' + names.map(function (n) {
+        return '<option' + (n === who ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      var h = '<div class="row"><label class="f" style="margin:0 8px 0 0">姓名</label><select id="lgWho">' + opt + '</select></div>' +
+        '<p class="hint">最近 ' + rows.length + ' 筆，新的在上面。「開啟」＝已登入狀態下打開網頁（同一人 30 分鐘內只記一次）。完整紀錄在試算表「登入紀錄」工作表。</p>';
+      h += rows.length ? '<div class="tw"><table><thead><tr><th class="l">時間</th><th class="l">姓名／裝置</th><th>事件</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          var bad = r.ev.indexOf('失敗') === 0;
+          return '<tr><td class="l" style="white-space:nowrap">' + esc(r.at.slice(5, 16)) + '</td><td class="l"><b>' + esc(r.name) + '</b><div class="hint">' + esc(r.dev) + '</div></td>' +
+            '<td style="white-space:nowrap">' + (bad ? '<span class="chip bad">' + esc(r.ev.replace('失敗：', '')) + '</span>' : esc(r.ev)) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="hint">還沒有紀錄。</p>';
+      var sh = sheet('登入紀錄', h);
+      $('#lgWho', sh.el).onchange = function () { sh.close(); loginLog(names, this.value); };
     });
   }
 
