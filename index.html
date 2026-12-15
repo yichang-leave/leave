@@ -187,7 +187,26 @@ th.nw{background:#f2f8fb}
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function getTok() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
-  function setTok(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  /* 畫面資料快取：換分頁先顯示上次的資料，背景再向伺服器更新（Google 每次回應要 1～3 秒）。
+     換人登入或有任何異動（送單、審核、加給…）就清空 */
+  var CACHE = {}, SEQ = 0;
+  var MUT = ['submit', 'cancel', 'decide', 'revoke', 'saveEmp', 'giveBonus', 'cancelBonus', 'setEmail'];
+  function cachedCall(action, p, render) {
+    var k = action + JSON.stringify(p || {}), had = CACHE[k], my = ++SEQ;
+    if (had) render(had.data);
+    return call(action, p, true).then(function (r) {
+      var js = JSON.stringify(r);
+      if (had && had.js === js) return;
+      CACHE[k] = { data: r, js: js };
+      if (my === SEQ) render(r);                           // 使用者已經換到別頁，就不要蓋掉
+    });
+  }
+  function prefetch(action, p) {
+    var k = action + JSON.stringify(p || {});
+    if (CACHE[k]) return;
+    send(action, p).then(function (r) { if (!CACHE[k]) CACHE[k] = { data: r, js: JSON.stringify(r) }; }, function () {});
+  }
+  function setTok(t) { CACHE = {}; try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
   var toastT;
   function toast(m, err) {
     var t = $('#toast'); t.textContent = m; t.className = 'toast on' + (err ? ' err' : '');
@@ -232,7 +251,7 @@ th.nw{background:#f2f8fb}
 
   function call(action, p, quiet) {
     if (!quiet) busy(true);
-    return send(action, p).then(function (r) { busy(false); return r; }, function (e) {
+    return send(action, p).then(function (r) { busy(false); if (MUT.indexOf(action) >= 0) CACHE = {}; return r; }, function (e) {
       busy(false);
       var m = (e && e.message) || String(e);
       if (m.indexOf('AUTH:') >= 0) { setTok(''); B = null; showLogin(m.split('AUTH:')[1]); return new Promise(function () {}); }
@@ -354,6 +373,11 @@ th.nw{background:#f2f8fb}
       tab = b.takesLeave ? 'my' : 'pend';   // 每次登入都回到預設分頁（同一台電腦換人登入時，不會停在上一位主管的分頁而顯示「沒有權限」）
       if (!b.me.email) { main.innerHTML = ''; return emailDialog(true); }   // 沒設定信箱前不能使用其他功能
       drawNav(); show(tab);
+      setTimeout(function () {                             // 背景先抓其他分頁，切換時就不用等
+        if (B.takesLeave) prefetch('my', { year: year });
+        if (B.isSup) { prefetch('pending', {}); prefetch('history', { year: year }); }
+        if (B.isSup || B.isHr) prefetch('overview', { year: year });
+      }, 800);
     });
   }
 
@@ -386,7 +410,7 @@ th.nw{background:#f2f8fb}
       tabs.push(['pend', '待審核' + (B.pending ? '<span class="n">' + B.pending + '</span>' : '')]);
       tabs.push(['hist', '審核紀錄']);
       tabs.push(['ov', '員工假況']);
-    }
+    } else if (B.isHr) tabs.push(['ov', '員工假況']);
     tabs.push(['types', '假別說明']);
     if (B.isAdmin) tabs.push(['acct', '帳號管理']);
     var nav = $('#nav'); nav.hidden = false;
@@ -395,7 +419,7 @@ th.nw{background:#f2f8fb}
   }
 
   function show(t) {
-    tab = t;
+    tab = t; ++SEQ;
     Array.prototype.forEach.call($('#nav').children, function (b) { b.className = b.dataset.t === t ? 'on' : ''; });
     main.innerHTML = '<div class="empty">載入中…</div>';
     ({ my: viewMy, pend: viewPend, hist: viewHist, ov: viewOv, types: viewTypes, acct: viewAcct })[t]();
@@ -403,7 +427,7 @@ th.nw{background:#f2f8fb}
 
   /* ---------------- 我的請假 ---------------- */
   function viewMy() {
-    call('my', { year: year }, true).then(function (r) {
+    cachedCall('my', { year: year }, function (r) {
       var b = r.bal, left = b.left;
       var h = '<button class="pri big" id="btnApply">＋ 申請請假</button><div style="height:14px"></div>';
       h += '<div class="card"><div class="row"><h2 style="margin:0">' + r.year + ' 年特休</h2><div class="sp"></div>' + yearSel('ySel') + '</div>' +
@@ -413,7 +437,8 @@ th.nw{background:#f2f8fb}
         '<div><div class="k">審核中</div><div class="v">' + b.pending + '</div></div>' +
         '<div><div class="k">剩餘</div><div class="v hl">' + b.remain + '</div></div></div>' +
         '<p class="hint" style="margin:10px 0 0">單位：天（1 天＝8 小時）。到職日 ' + esc(b.hire || '—') +
-        '。' + (b.manual ? '特休天數由管理員設定' : '本公司特休採曆年制，依勞動部方式按月數比例計算' +
+        '。' + (b.bonus ? '今年可休含<b>特休加給 ' + b.bonus + ' 天</b>（' + b.bonuses.map(function (x) { return esc(x.reason); }).join('、') + '）。' : '') +
+        (b.manual ? '特休天數由管理員設定' : '本公司特休採曆年制，依勞動部方式按月數比例計算' +
           (b.parts && b.parts.length ? '：' + b.parts.map(function (x) { return x.label + '（' + x.days + ' 天）分到今年 ' + x.part + ' 天'; }).join('＋') : '')) + (b.pending ? '；扣除審核中後還可再請 <b>' + left + '</b> 天' : '') + '。</p></div>';
 
       var keys = Object.keys(r.sum);
@@ -428,7 +453,9 @@ th.nw{background:#f2f8fb}
 
       h += '<div class="card"><h3>我的假單</h3>' + (r.leaves.length ? r.leaves.map(function (l) { return leaveCard(l, 'mine'); }).join('') :
         '<div class="empty">' + r.year + ' 年還沒有假單</div>') + '</div>';
+      h += '<div style="text-align:center;margin:4px 0 10px"><button class="sm" id="myLog">' + (B.isHr ? '登入紀錄' : '我的登入紀錄') + '</button></div>';
       main.innerHTML = h;
+      $('#myLog').onclick = function () { loginLog(''); };
       $('#btnApply').onclick = function () { applyDialog(r); };
       $('#ySel').onchange = function () { year = +this.value; viewMy(); };
       bindCards();
@@ -671,7 +698,7 @@ th.nw{background:#f2f8fb}
 
   /* ---------------- 待審核 ---------------- */
   function viewPend() {
-    call('pending', {}, true).then(function (list) {
+    cachedCall('pending', {}, function (list) {
       B.pending = list.length; drawNav();
       main.innerHTML = '<div class="card"><h2>待審核假單</h2>' +
         (list.length ? list.map(function (l) { return leaveCard(l, 'pend'); }).join('') : '<div class="empty">目前沒有待審核的假單 👍</div>') + '</div>';
@@ -681,7 +708,7 @@ th.nw{background:#f2f8fb}
 
   /* ---------------- 審核紀錄 ---------------- */
   function viewHist() {
-    call('history', { year: year }, true).then(function (list) {
+    cachedCall('history', { year: year }, function (list) {
       var names = {}; list.forEach(function (l) { names[l.name] = 1; });
       main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">審核紀錄</h2><div class="sp"></div>' +
         '<select id="hName" style="width:auto"><option value="">全部員工</option>' + Object.keys(names).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' +
@@ -699,20 +726,22 @@ th.nw{background:#f2f8fb}
 
   /* ---------------- 員工假況 ---------------- */
   function viewOv() {
-    call('overview', { year: year }, true).then(function (list) {
+    cachedCall('overview', { year: year }, function (list) {
       var cols = ['事假', '病假'];
-      main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">員工假況</h2><div class="sp"></div>' + yearSel('ySel') + '</div>' +
+      main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">員工假況</h2><div class="sp"></div>' +
+        (B.isHr ? '<button class="sm" id="ovLog" style="margin-right:6px">登入紀錄</button>' : '') + yearSel('ySel') + '</div>' +
         '<p class="hint">單位：天。已核准的假才計入；括號內為審核中。</p><div class="tw"><table><thead><tr><th class="l nw">姓名</th><th>到職日</th>' +
         '<th>特休<br>可休</th><th>特休<br>已休</th><th>特休<br>剩餘</th><th>事假</th><th>病假</th><th>其他</th>' + '<th>審核主管</th>' + '</tr></thead><tbody>' +
         (list.map(function (e) {
           var oth = 0; Object.keys(e.sum).forEach(function (k) { if (k !== '特休' && cols.indexOf(k) < 0) oth += e.sum[k].ok; });
           var c = function (k) { var s = e.sum[k]; return s ? s.ok + (s.pending ? ' <span class="hint">(' + s.pending + ')</span>' : '') : '0'; };
           return '<tr><td class="l nw"><button class="nm" data-emp="' + esc(e.name) + '">' + esc(e.name) + '</button><div class="hint">' + esc(e.title || '') + '</div></td><td>' + esc(e.bal.hire) + '</td>' +
-            '<td>' + e.bal.quota + '</td><td>' + e.bal.used + (e.bal.pending ? ' <span class="hint">(' + e.bal.pending + ')</span>' : '') + '</td>' +
+            '<td>' + e.bal.quota + (e.bal.bonus ? '<div class="hint">含加給 ' + e.bal.bonus + '</div>' : '') + '</td><td>' + e.bal.used + (e.bal.pending ? ' <span class="hint">(' + e.bal.pending + ')</span>' : '') + '</td>' +
             '<td' + (e.bal.remain < 0 ? ' class="warnTxt"' : '') + '><b>' + e.bal.remain + '</b></td><td>' + c('事假') + '</td><td>' + c('病假') + '</td>' +
             '<td>' + Math.round(oth * 100) / 100 + '</td>' + '<td>' + esc(e.sup || '管理員') + '</td>' + '</tr>';
         }).join('') || '<tr><td colspan="9" class="empty">沒有資料</td></tr>') + '</tbody></table></div></div>';
       $('#ySel').onchange = function () { year = +this.value; viewOv(); };
+      if ($('#ovLog')) $('#ovLog').onclick = function () { loginLog(''); };
       Array.prototype.forEach.call(main.querySelectorAll('[data-emp]'), function (b) {
         b.onclick = function () { empLeaves(b.dataset.emp); };
       });
@@ -721,7 +750,8 @@ th.nw{background:#f2f8fb}
 
   /* 員工假況 → 點人名：上方月曆＋下方這位員工當年度的請假紀錄，兩邊互相對應 */
   function empLeaves(name, keepMonth) {
-    call('empLeaves', { name: name, year: year }).then(function (list) {
+    call('empLeaves', { name: name, year: year }).then(function (res) {
+      var list = res.leaves, bal = res.bal;
       var LIVE = { '已核准': 'ok', '待審核': 'pd' };        // 月曆上要上色的狀態；其他（退回、取消、撤銷）只標灰點
       var byDay = {};                                      // 日期 → 這天有哪些假單（list 的索引）
       var days = function (l) { var a = [], z = l.end || l.start; for (var d = l.start; d <= z; d = addDay(d, 1)) a.push(d); return a; };
@@ -747,14 +777,28 @@ th.nw{background:#f2f8fb}
         var h = leaveCard(l, 'hist');
         return bridge(l) ? h.replace('<div class="sp"></div>', '<span class="chip br">接連假日</span><div class="sp"></div>') : h;
       }).join('');
+      var bonusBox = '<div class="note" style="margin:0 0 10px">特休：可休 <b>' + bal.quota + '</b>' +
+        (bal.bonus ? '（含加給 ' + bal.bonus + '）' : '') + '、已休 ' + bal.used + (bal.pending ? '、審核中 ' + bal.pending : '') + '、剩餘 <b>' + bal.remain + '</b> 天' +
+        (B.isHr && name !== B.me.name ? ' <button class="sm" id="bGive" style="margin-left:6px">＋ 特休加給</button>' : '') +
+        (bal.bonuses.length ? '<div style="margin-top:6px">' + bal.bonuses.map(function (x) {
+          return '<div class="hint">加給 ' + x.days + ' 天：' + esc(x.reason) + '（' + esc(x.by) + ' ' + esc(x.at.slice(5, 10)) + '）' +
+            (B.isHr && name !== B.me.name ? ' <button class="sm" data-bx="' + x.row + '">取消</button>' : '') + '</div>';
+        }).join('') + '</div>' : '') + '</div>';
       var s = sheet(name + '・' + year + ' 年請假紀錄',
-        '<div class="cal" id="cal"></div>' +
+        bonusBox + '<div class="cal" id="cal"></div>' +
         '<div class="hint" style="font-size:12px">' + year + ' 年各星期幾請假天數（已核准＋審核中，不含假日）</div>' +
         '<div class="wkStat">' + [1, 2, 3, 4, 5].map(function (i) { return '<div>週' + WK[i] + '<b>' + r2(wk[i]) + '</b></div>'; }).join('') + '</div>' +
         '<p class="hint" style="margin:8px 0">共 ' + list.length + ' 張' + (list.length ? '：' + Object.keys(cnt).map(function (k) { return esc(k) + ' ' + cnt[k]; }).join('、') : '') +
         '。點月曆上的日期可找到對應假單，點假單可在月曆上標出日期。</p>' +
         (list.length ? cards : '<div class="empty">' + year + ' 年沒有假單</div>'));
       var root = s.el, cal = $('#cal', root);
+      var reopen = function () { s.close(); viewOv(); empLeaves(name, month); };
+      if ($('#bGive', root)) $('#bGive', root).onclick = function () { bonusDialog(name, bal, reopen); };
+      Array.prototype.forEach.call(root.querySelectorAll('[data-bx]'), function (b) {
+        b.onclick = function () {
+          if (confirm('取消這筆特休加給？')) call('cancelBonus', { row: +b.dataset.bx }).then(function () { toast('已取消'); reopen(); });
+        };
+      });
 
       /* 預設月份：保留目前看的月份 → 最近一張假單 → 今年就看本月 → 1 月 */
       var thisYear = +B.today.slice(0, 4);
@@ -839,7 +883,7 @@ th.nw{background:#f2f8fb}
 
   /* ---------------- 帳號管理 ---------------- */
   function viewAcct() {
-    call('emps', {}, true).then(function (list) {
+    cachedCall('emps', {}, function (list) {
       var sups = list.filter(function (e) { return e['角色'] === '主管' || e['角色'] === '管理員'; }).map(function (e) { return e['姓名']; });
       main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">帳號管理</h2><div class="sp"></div><button class="sm" id="eLog">登入紀錄</button><button class="pri sm" id="eAdd" style="margin-left:6px">＋ 新增員工</button></div>' +
         '<p class="hint">「主管」欄決定誰審核這位員工的假單；留白＝由管理員審核。要讓某人能審核別人，先把他的角色設成「主管」。' +
@@ -863,16 +907,47 @@ th.nw{background:#f2f8fb}
         };
       });
       $('#eAdd').onclick = function () { empDialog(null, sups); };
-      $('#eLog').onclick = function () { loginLog(list.map(function (e) { return e['姓名']; }), ''); };
+      $('#eLog').onclick = function () { loginLog(''); };
     });
   }
 
-  function loginLog(names, who) {
-    call('loginLog', { name: who }).then(function (rows) {
-      var opt = '<option value="">全部</option>' + names.map(function (n) {
+  /* 特休加給：快速鈕＝把剩餘天數補到下一個半天／整天 */
+  function bonusDialog(name, bal, done) {
+    var r = bal.remain, fx = function (x) { return Math.round(x * 10) / 10; };
+    var toHalf = fx(Math.ceil(r * 2 - 1e-9) / 2 - r), toDay = fx(Math.ceil(r - 1e-9) - r);
+    var quick = [];
+    if (toHalf > 0) quick.push([toHalf, '補到 ' + fx(r + toHalf) + ' 天']);
+    if (toDay > 0 && toDay !== toHalf) quick.push([toDay, '補到 ' + fx(r + toDay) + ' 天']);
+    var s = sheet('特休加給・' + name,
+      '<p class="hint">' + year + ' 年目前剩餘 <b>' + r + '</b> 天。加給的天數會加進今年特休，員工會收到通知信。</p>' +
+      (quick.length ? '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' + quick.map(function (q) {
+        return '<button class="sm" data-q="' + q[0] + '">＋' + q[0] + '（' + q[1] + '）</button>'; }).join('') + '</div>' : '') +
+      '<label class="f">加給天數（以 0.1 天為單位）</label><input id="bDays" type="number" step="0.1" min="0.1" max="10" inputmode="decimal">' +
+      '<label class="f">原因</label><input id="bWhy" maxlength="100" placeholder="例：湊滿整天方便請假、年終獎勵">' +
+      '<button class="pri big" id="bGo" style="margin-top:12px">確定加給</button>');
+    Array.prototype.forEach.call(s.el.querySelectorAll('[data-q]'), function (b) {
+      b.onclick = function () { $('#bDays', s.el).value = b.dataset.q; if (!$('#bWhy', s.el).value) $('#bWhy', s.el).value = '湊整數方便請假'; };
+    });
+    $('#bGo', s.el).onclick = function () {
+      var d = +$('#bDays', s.el).value, w = $('#bWhy', s.el).value.trim();
+      if (!(d > 0)) return toast('請填加給天數', true);
+      if (!w) return toast('請填原因', true);
+      if (!confirm('給 ' + name + ' ' + year + ' 年特休加給 ' + d + ' 天？')) return;
+      call('giveBonus', { name: name, year: year, days: d, reason: w }).then(function (b) {
+        s.close(); toast('已加給，' + name + ' 今年特休共 ' + b.quota + ' 天'); done();
+      });
+    };
+  }
+
+  /* 登入紀錄：一般員工只看得到自己的；管理員與人事看全部 */
+  function loginLog(who) {
+    call('loginLog', { name: who }).then(function (res) {
+      var rows = res.rows;
+      var opt = '<option value="">全部</option>' + res.names.map(function (n) {
         return '<option' + (n === who ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
-      var h = '<div class="row"><label class="f" style="margin:0 8px 0 0">姓名</label><select id="lgWho">' + opt + '</select></div>' +
-        '<p class="hint">最近 ' + rows.length + ' 筆，新的在上面。「開啟」＝已登入狀態下打開網頁（同一人 30 分鐘內只記一次）。完整紀錄在試算表「登入紀錄」工作表。</p>';
+      var h = (res.all ? '<div class="row"><label class="f" style="margin:0 8px 0 0">姓名</label><select id="lgWho">' + opt + '</select></div>' : '') +
+        '<p class="hint">最近 ' + rows.length + ' 筆，新的在上面。「開啟」＝已登入狀態下打開網頁（同一人 30 分鐘內只記一次）。' +
+        (res.all ? '完整紀錄在試算表「登入紀錄」工作表。' : '如果有不是你本人的登入，請改密碼並告知管理員。') + '</p>';
       h += rows.length ? '<div class="tw"><table><thead><tr><th class="l">時間</th><th class="l">姓名／裝置</th><th>事件</th></tr></thead><tbody>' +
         rows.map(function (r) {
           var bad = r.ev.indexOf('失敗') === 0;
@@ -880,7 +955,7 @@ th.nw{background:#f2f8fb}
             '<td style="white-space:nowrap">' + (bad ? '<span class="chip bad">' + esc(r.ev.replace('失敗：', '')) + '</span>' : esc(r.ev)) + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="hint">還沒有紀錄。</p>';
       var sh = sheet('登入紀錄', h);
-      $('#lgWho', sh.el).onchange = function () { sh.close(); loginLog(names, this.value); };
+      if (res.all) $('#lgWho', sh.el).onchange = function () { sh.close(); loginLog(this.value); };
     });
   }
 
