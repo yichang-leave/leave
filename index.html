@@ -911,13 +911,15 @@ th.nw{background:#f2f8fb}
     });
   }
 
-  /* 特休加給：快速鈕＝把剩餘天數補到下一個半天／整天 */
+  /* 特休加給：快速鈕＝湊整。剩餘的小數不足 0.5 → 補到 0.5；超過 0.5 → 補到整天；剛好整數或 .5 不用補 */
   function bonusDialog(name, bal, done) {
     var r = bal.remain, fx = function (x) { return Math.round(x * 10) / 10; };
-    var toHalf = fx(Math.ceil(r * 2 - 1e-9) / 2 - r), toDay = fx(Math.ceil(r - 1e-9) - r);
-    var quick = [];
-    if (toHalf > 0) quick.push([toHalf, '補到 ' + fx(r + toHalf) + ' 天']);
-    if (toDay > 0 && toDay !== toHalf) quick.push([toDay, '補到 ' + fx(r + toDay) + ' 天']);
+    var whole = Math.floor(r + 1e-9), frac = Math.round((r - whole) * 100) / 100, quick = [];
+    var target = frac > 1e-9 && frac < 0.5 ? whole + 0.5 : frac > 0.5 ? whole + 1 : null;   // 剛好整數或 .5 不用補
+    if (target !== null) {
+      var need = Math.ceil((target - r) * 10 - 1e-9) / 10;                              // 加給以 0.1 天為單位，不足 0.1 也補 0.1
+      quick.push([need, '補到 ' + Math.round((r + need) * 100) / 100 + ' 天']);
+    }
     var s = sheet('特休加給・' + name,
       '<p class="hint">' + year + ' 年目前剩餘 <b>' + r + '</b> 天。加給的天數會加進今年特休，員工會收到通知信。</p>' +
       (quick.length ? '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' + quick.map(function (q) {
