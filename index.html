@@ -884,7 +884,7 @@ th.nw{background:#f2f8fb}
   /* ---------------- 帳號管理 ---------------- */
   function viewAcct() {
     cachedCall('emps', {}, function (list) {
-      var sups = list.filter(function (e) { return e['角色'] === '主管' || e['角色'] === '管理員'; }).map(function (e) { return e['姓名']; });
+      var sups = list.filter(function (e) { return e['角色'] === '主管' || e['角色'] === '管理員' || e['老闆']; }).map(function (e) { return e['姓名']; });
       main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">帳號管理</h2><div class="sp"></div><button class="sm" id="eLog">登入紀錄</button><button class="pri sm" id="eAdd" style="margin-left:6px">＋ 新增員工</button></div>' +
         '<p class="hint">「主管」欄決定誰審核這位員工的假單；留白＝由管理員審核。要讓某人能審核別人，先把他的角色設成「主管」。' +
         '有填 Email 的人，送單／審核結果會收到通知信。</p><div class="tw"><table><thead><tr><th class="l nw">姓名</th><th>角色</th><th>主管</th><th>在職</th><th>密碼</th><th></th></tr></thead><tbody>' +
