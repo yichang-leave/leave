@@ -370,7 +370,7 @@ th.nw{background:#f2f8fb}
       $('#btnOut').onclick = function () { call('logout', { dev: devName() }).then(function () { setTok(''); showLogin(); }); };
       $('#btnPin').onclick = pinDialog;
       $('#btnMail').onclick = function () { emailDialog(false); };
-      tab = b.takesLeave ? 'my' : 'pend';   // 每次登入都回到預設分頁（同一台電腦換人登入時，不會停在上一位主管的分頁而顯示「沒有權限」）
+      tab = b.takesLeave ? 'my' : b.isSup ? 'pend' : 'ov';   // 每次登入都回到預設分頁（同一台電腦換人登入時，不會停在上一位主管的分頁而顯示「沒有權限」）
       if (!b.me.email) { main.innerHTML = ''; return emailDialog(true); }   // 沒設定信箱前不能使用其他功能
       drawNav(); show(tab);
       setTimeout(function () {                             // 背景先抓其他分頁，切換時就不用等
@@ -949,6 +949,7 @@ th.nw{background:#f2f8fb}
         return '<option' + (n === who ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
       var h = (res.all ? '<div class="row"><label class="f" style="margin:0 8px 0 0">姓名</label><select id="lgWho">' + opt + '</select></div>' : '') +
         '<p class="hint">最近 ' + rows.length + ' 筆，新的在上面。「開啟」＝已登入狀態下打開網頁（同一人 30 分鐘內只記一次）。' +
+        '12/15 以前的是「登入（回推）」：由登入狀態推算，只有登入時間、沒有裝置；之前登出過的那次登入與登入失敗推不回來。' +
         (res.all ? '完整紀錄在試算表「登入紀錄」工作表。' : '如果有不是你本人的登入，請改密碼並告知管理員。') + '</p>';
       h += rows.length ? '<div class="tw"><table><thead><tr><th class="l">時間</th><th class="l">姓名／裝置</th><th>事件</th></tr></thead><tbody>' +
         rows.map(function (r) {
