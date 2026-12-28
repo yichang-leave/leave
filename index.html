@@ -324,17 +324,21 @@ th.nw{background:#f2f8fb}
       '<label class="f">4 位數密碼</label><div class="pin" id="pinBox"><span></span><span></span><span></span><span></span></div>' +
       '<div class="pad" id="pad"></div>' +
       '<p class="hint" style="margin-top:14px">忘記密碼請洽管理員重設。</p>' +
-      '<p class="lock" role="timer" hidden></p><p class="hint">1分鐘內連續打錯 5 次，會鎖 10 分鐘</p></div>';
+      '<p class="lock" role="timer" hidden></p><p class="hint">1分鐘內連續打錯 5 次，會鎖 10 分鐘；一天內累計打錯 10 次，會鎖帳號</p></div>';
     var pin = '', sel = $('#lgName'), lk = $('.lock');
     /* 鎖定倒數：後端回「請 N 秒後再試」就開始；記在這支手機，重新整理也接著倒數。真正擋的是後端 */
     function locks() { try { return JSON.parse(localStorage.getItem('leave_lock')) || {}; } catch (e) { return {}; } }
+    var dead = {};                                       // 帳號被鎖的人，沒有倒數
     function lockSet(name, msg) {
+      if (msg.indexOf('帳號已鎖住') >= 0) { dead[name] = msg.replace(/^Error:\s*/, ''); return tick(); }
+      delete dead[name];
       var m = /(\d+) 秒後再試/.exec(msg); if (!m) return;
       var o = locks(); o[name] = Date.now() + m[1] * 1000; try { localStorage.setItem('leave_lock', JSON.stringify(o)); } catch (e) {}; tick();
     }
     function tick() {
       var left = Math.ceil(((locks()[sel.value] || 0) - Date.now()) / 1000);
-      if (left > 0) { lk.hidden = false; lk.innerHTML = '密碼連續打錯 5 次，已鎖住<b>' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) + '</b>倒數完就可以再試'; }
+      if (dead[sel.value]) { lk.hidden = false; lk.textContent = dead[sel.value]; }
+      else if (left > 0) { lk.hidden = false; lk.innerHTML = '密碼連續打錯 5 次，已鎖住<b>' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) + '</b>倒數完就可以再試'; }
       else if (!lk.hidden && lk.dataset.n === sel.value) lk.textContent = '可以重新登入了';
       else lk.hidden = true;
       lk.dataset.n = sel.value;
@@ -970,13 +974,18 @@ th.nw{background:#f2f8fb}
         '<p class="hint">最近 ' + rows.length + ' 筆，新的在上面。「開啟」＝已登入狀態下打開網頁（同一人 30 分鐘內只記一次）。' +
         '12/15 以前的是「登入（回推）」：由登入狀態推算，只有登入時間、沒有裝置；之前登出過的那次登入與登入失敗推不回來。' +
         (res.all ? '完整紀錄在試算表「登入紀錄」工作表。' : '如果有不是你本人的登入，請改密碼並告知管理員。') + '</p>';
+      h += (res.locked || []).map(function (x) {
+        return '<div class="note w row"><span><b>' + esc(x.name) + '</b>　' + (x.dead ? '帳號已鎖住' : '鎖 10 分鐘中') + '</span><div class="sp"></div><button class="sm" data-un="' + esc(x.name) + '">解除</button></div>'; }).join('');
       h += rows.length ? '<div class="tw"><table><thead><tr><th class="l">時間</th><th class="l">姓名／裝置</th><th>事件</th></tr></thead><tbody>' +
         rows.map(function (r) {
-          var bad = r.ev.indexOf('失敗') === 0;
+          var bad = r.ev.indexOf('失敗') === 0 || r.ev.indexOf('鎖') === 0;
           return '<tr><td class="l" style="white-space:nowrap">' + esc(r.at.slice(5, 16)) + '</td><td class="l"><b>' + esc(r.name) + '</b><div class="hint">' + esc(r.dev) + '</div></td>' +
             '<td style="white-space:nowrap">' + (bad ? '<span class="chip bad">' + esc(r.ev.replace('失敗：', '')) + '</span>' : esc(r.ev)) + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="hint">還沒有紀錄。</p>';
       var sh = sheet('登入紀錄', h);
+      Array.prototype.forEach.call(sh.el.querySelectorAll('[data-un]'), function (b) {
+        b.onclick = function () { call('unlock', { name: b.dataset.un }).then(function () { toast('已解除 ' + b.dataset.un); sh.close(); loginLog(who); }); };
+      });
       if (res.all) $('#lgWho', sh.el).onchange = function () { sh.close(); loginLog(this.value); };
     });
   }
