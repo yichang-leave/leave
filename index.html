@@ -87,6 +87,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9fd2ea;outline-offset
 .cal .d.sel{border-color:var(--brand)}
 .cal .d small{font-size:10px;opacity:.9;white-space:nowrap}
 .cal .d.hn small{font-size:9px;color:var(--bad);opacity:1;letter-spacing:-.5px}
+.cal.pg{position:static;margin-bottom:0}
+.cal .d.lw{background:#f8d9d9;font-weight:700}
+.cal .d.td{border-color:var(--brand)}
+.hrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;font-weight:400;color:var(--ink)}
+.hrow .m{flex:1;min-width:0}
+.hrow .chip{white-space:nowrap}
 .cal .hol{font-size:12px;color:var(--bad);margin-top:6px}
 .cal .lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:8px}
 .cal .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
@@ -173,7 +179,7 @@ th.nw{background:#f2f8fb}
 <nav id="nav" hidden></nav>
 </div>
 <main id="main"></main>
-<footer id="appVer" style="text-align:center;font-size:11px;line-height:1.4;color:var(--muted);opacity:.8;padding:10px 12px">版本 27　更新 2026/12/29</footer>
+<footer id="appVer" style="text-align:center;font-size:11px;line-height:1.4;color:var(--muted);opacity:.8;padding:10px 12px">版本 28　更新 2026/12/29</footer>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy">處理中…</div>
 
@@ -435,6 +441,7 @@ th.nw{background:#f2f8fb}
       tabs.push(['hist', '審核紀錄']);
       tabs.push(['ov', '員工假況']);
     } else if (B.isHr) tabs.push(['ov', '員工假況']);
+    if (B.isSup) tabs.push(['cal', '行事曆']);
     tabs.push(['types', '假別說明']);
     if (B.isAdmin) tabs.push(['acct', '帳號管理']);
     var nav = $('#nav'); nav.hidden = false;
@@ -446,7 +453,7 @@ th.nw{background:#f2f8fb}
     tab = t; ++SEQ;
     Array.prototype.forEach.call($('#nav').children, function (b) { b.className = b.dataset.t === t ? 'on' : ''; });
     main.innerHTML = '<div class="empty">載入中…</div>';
-    ({ my: viewMy, pend: viewPend, hist: viewHist, ov: viewOv, types: viewTypes, acct: viewAcct })[t]();
+    ({ my: viewMy, pend: viewPend, hist: viewHist, ov: viewOv, cal: viewCal, types: viewTypes, acct: viewAcct })[t]();
   }
 
   /* ---------------- 我的請假 ---------------- */
@@ -770,6 +777,78 @@ th.nw{background:#f2f8fb}
         b.onclick = function () { empLeaves(b.dataset.emp); };
       });
     });
+  }
+
+  /* ---------------- 行事曆（主管、管理員）：國定假日與連假，資料來自設定表「國定假日」與內建名稱 ---------------- */
+  var calY = 0, calM = 0;
+  /* 這一年的連假：連續 3 天以上放假（含週末）；跨年的算在開始那一年 */
+  function longBreaks(y) {
+    var out = [], d = y + '-01-01';
+    while (isOff(addDay(d, -1)) && isOff(d)) d = addDay(d, 1);        // 去年底開始的不重複算
+    while (d.slice(0, 4) === String(y)) {
+      if (!isOff(d)) { d = addDay(d, 1); continue; }
+      var a = d, n = 0, all = [], main1 = [];
+      while (isOff(d)) {
+        var hn = B.holidayNames[d];
+        if (hn) {
+          var nm = hn[1].replace(/（.*）/, '');
+          if (all.indexOf(nm) < 0) all.push(nm);
+          if (!/補假$/.test(nm) && main1.indexOf(nm) < 0) main1.push(nm);
+        }
+        n++; d = addDay(d, 1);
+      }
+      if (n >= 3) out.push({ a: a, z: addDay(d, -1), n: n, name: (main1.length ? main1 : all).join('、') || '連假' });
+    }
+    return out;
+  }
+  function viewCal() {
+    var cy = +B.today.slice(0, 4), minY = 2026, maxY = cy + 1;
+    if (!calY) { calY = cy; calM = +B.today.slice(5, 7); }
+    var md = function (s) { return +s.slice(5, 7) + '/' + (+s.slice(8)); };
+    var wd = function (s) { return WK[new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)).getDay()]; };
+    main.innerHTML = '<div class="card"><div class="row"><h2 style="margin:0">行事曆</h2><div class="sp"></div>' + yearSel('ySel') + '</div>' +
+      '<div class="cal pg" id="pcal" style="margin-top:12px"></div></div><div class="card" id="pList"></div>';
+    var brk = [], inBrk = function (s) { return brk.some(function (b) { return s >= b.a && s <= b.z; }); };
+    function draw() {
+      $('#ySel').value = calY;
+      brk = longBreaks(calY).concat(longBreaks(calY - 1));
+      var n = new Date(calY, calM, 0).getDate(), mon = [];
+      var h = '<div class="hd"><button class="sm" data-m="-1"' + (calY === minY && calM === 1 ? ' disabled' : '') + '>‹</button><b>' + calY + ' 年 ' + calM + ' 月</b>' +
+        '<button class="sm" data-m="1"' + (calY === maxY && calM === 12 ? ' disabled' : '') + '>›</button></div><div class="g">';
+      for (var w = 0; w < 7; w++) h += '<div class="w' + (w === 0 || w === 6 ? ' off' : '') + '">' + WK[w] + '</div>';
+      for (var b = new Date(calY, calM - 1, 1).getDay(); b > 0; b--) h += '<div></div>';
+      for (var d = 1; d <= n; d++) {
+        var ds = calY + '-' + ('0' + calM).slice(-2) + '-' + ('0' + d).slice(-2), hn = B.holidayNames[ds];
+        if (hn) mon.push(calM + '/' + d + ' ' + hn[1]);
+        h += '<div class="d' + (isOff(ds) ? ' off' : '') + (inBrk(ds) ? ' lw' : '') + (hn ? ' hn' : '') + (ds === B.today ? ' td' : '') + '"' +
+          (hn ? ' title="' + esc(hn[1]) + '"' : '') + '>' + d + (hn ? '<small>' + esc(hn[0]) + '</small>' : '') + '</div>';
+      }
+      h += '</div><div class="lg"><span><i style="background:#f8d9d9"></i>連假（3 天以上）</span><span><i style="background:#fbf1f1;border:1px solid #e9c6c6"></i>假日</span>' +
+        '<span><i style="border:2px solid var(--brand)"></i>今天</span></div>' + (mon.length ? '<div class="hol">本月：' + mon.map(esc).join('、') + '</div>' : '');
+      $('#pcal').innerHTML = h;
+      Array.prototype.forEach.call($('#pcal').querySelectorAll('[data-m]'), function (x) {
+        x.onclick = function () { calM += +x.dataset.m; if (calM < 1) { calM = 12; calY--; } if (calM > 12) { calM = 1; calY++; } draw(); };
+      });
+
+      /* 下方清單：連假＋不成連假的單日假，依日期排；點一下月曆跳到那個月 */
+      var rows = longBreaks(calY), Y = String(calY);
+      if (!B.holidays.some(function (s) { return s.slice(0, 4) === Y; })) {
+        $('#pList').innerHTML = '<h3>' + calY + ' 年連假與國定假日</h3><div class="empty">' + calY + ' 年的國定假日還沒設定，請在試算表「設定」的「國定假日」補上</div>';
+        return;
+      }
+      var cnt = rows.length;
+      Object.keys(B.holidayNames).forEach(function (s) { if (s.slice(0, 4) === Y && !inBrk(s)) rows.push({ a: s, z: s, n: 1, name: B.holidayNames[s][1] }); });
+      rows.sort(function (p, q) { return p.a < q.a ? -1 : 1; });
+      $('#pList').innerHTML = '<h3>' + calY + ' 年連假與國定假日</h3><p class="hint">3 天以上連假共 ' + cnt + ' 個（含週末）。點一下可跳到那個月。</p>' + rows.map(function (r) {
+        return '<button class="hrow" data-g="' + r.a + '"><div class="m"><b>' + esc(r.name) + '</b><div class="hint">' + md(r.a) + '（' + wd(r.a) + '）' +
+          (r.n > 1 ? '～' + md(r.z) + '（' + wd(r.z) + '）' : '') + '</div></div>' + (r.n > 1 ? '<span class="chip bad">連休 ' + r.n + ' 天</span>' : '<span class="chip">單日</span>') + '</button>';
+      }).join('');
+      Array.prototype.forEach.call($('#pList').querySelectorAll('[data-g]'), function (x) {
+        x.onclick = function () { calM = +x.dataset.g.slice(5, 7); draw(); $('#pcal').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+      });
+    }
+    $('#ySel').onchange = function () { calY = +this.value; calM = calY === cy ? +B.today.slice(5, 7) : 1; draw(); };
+    draw();
   }
 
   /* 員工假況 → 點人名：上方月曆＋下方這位員工當年度的請假紀錄，兩邊互相對應 */
