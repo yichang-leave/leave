@@ -187,7 +187,7 @@ th.nw{background:#f2f8fb}
 <nav id="nav" hidden></nav>
 </div>
 <main id="main"></main>
-<footer id="appVer" style="text-align:center;font-size:11px;line-height:1.4;color:var(--muted);opacity:.8;padding:10px 12px">版本 30　更新 2026/12/29</footer>
+<footer id="appVer" style="text-align:center;font-size:11px;line-height:1.4;color:var(--muted);opacity:.8;padding:10px 12px">版本 31　更新 2026/12/29</footer>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy">處理中…</div>
 
@@ -648,14 +648,34 @@ th.nw{background:#f2f8fb}
       '<div id="aTW" hidden><div class="grid2"><div><label class="f">從</label><select id="aT1">' + timeOpts('from') + '</select></div>' +
       '<div><label class="f">到</label><select id="aT2">' + timeOpts('to') + '</select></div></div>' +
       '<p class="hint" style="margin:6px 0 0">你的上班時間 ' + B.shift.start + '～' + B.shift.end + '；午休 ' + B.shift.breakStart + '～' + B.shift.breakEnd + ' 不計入請假時數。</p></div>' +
-      '<div class="note" id="aCalc"></div>' +
+      '<div class="note" id="aCalc"></div><div class="note w" id="aSame" hidden></div>' +
       '<div id="aProofW" hidden><label class="f" id="aProofL">請假證明</label>' +
       '<div class="proofHint" id="aProofHint"></div>' +
       '<label class="upl"><input type="file" id="aFile" accept="image/*,application/pdf" multiple hidden>📷 拍照或選擇檔案（照片或 PDF，最多 3 個）</label>' +
       '<div id="aFiles"></div></div>' +
       '<label class="f">事由</label><textarea id="aReason" placeholder="例：家中有事、看診（喪假請註明親屬關係）"></textarea>' +
       '<button class="pri big" id="aGo" style="margin-top:14px">送出給主管審核</button>');
-    var el = s.el, picked = [];
+    var el = s.el, picked = [], sameKey = '', sameT;
+    /* 同部門同時段已有人請假：選好日期就在表單上提醒，送出前再跳一次視窗 */
+    function range() {
+      return { mode: mode, start: $('#aD1', el).value, end: mode === 'day' ? $('#aD2', el).value : $('#aD1', el).value,
+        from: mode === 'time' ? $('#aT1', el).value : '', to: mode === 'time' ? $('#aT2', el).value : '' };
+    }
+    function sameHtml(list) {
+      return list.map(function (l) { return '<div><b>' + esc(l.name) + '</b>　' + esc(span(l)) + (l.status === '待審核' ? '（審核中）' : '') + '</div>'; }).join('') +
+        '<div style="margin-top:6px"><b>留意同時請假時的代理人協商</b></div>';
+    }
+    function checkSame(ok) {
+      var r = range(), k = ok ? JSON.stringify(r) : '';
+      if (k === sameKey) return;
+      sameKey = k; clearTimeout(sameT); $('#aSame', el).hidden = true;
+      if (k) sameT = setTimeout(function () {
+        send('sameDept', r).then(function (list) {
+          if (k !== sameKey || !list.length) return;       // 日期又改了，這次的結果就不要了
+          $('#aSame', el).innerHTML = '⚠️ 同部門這段時間已有人請假：' + sameHtml(list); $('#aSame', el).hidden = false;
+        }, function () {});
+      }, 400);
+    }
     function drawFiles() {
       $('#aFiles', el).innerHTML = picked.map(function (f, i) {
         return '<div class="fileRow">' + (f.mime === 'application/pdf' ? '📄' : '🖼') + ' <span>' + esc(f.name) + '</span>' +
@@ -713,6 +733,7 @@ th.nw{background:#f2f8fb}
       }
       $('#aCalc', el).innerHTML = msg;
       $('#aCalc', el).className = 'note' + (bad ? ' w' : '');
+      checkSame(!bad);
       $('#aGo', el).disabled = bad || proofBad;
       $('#aGo', el).textContent = proofBad ? '請先附上請假證明' : '送出給主管審核';
     }
@@ -731,7 +752,16 @@ th.nw{background:#f2f8fb}
       var p = { type: $('#aType', el).value, mode: mode, start: $('#aD1', el).value, end: mode === 'day' ? $('#aD2', el).value : $('#aD1', el).value,
         from: $('#aT1', el).value, to: $('#aT2', el).value, reason: $('#aReason', el).value,
         files: typeOf($('#aType', el).value).proof ? picked.map(function (f) { return { name: f.name, mime: f.mime, data: f.data }; }) : [] };
-      call('submit', p).then(function (r) { s.close(); toast('已送出，單號 ' + r.no + '，等待主管審核'); viewMy(); });
+      var go = function () { call('submit', p).then(function (r) { s.close(); toast('已送出，單號 ' + r.no + '，等待主管審核'); viewMy(); }); };
+      busy(true);
+      send('sameDept', range()).then(function (x) { return x; }, function () { return []; }).then(function (list) {   // 查不到就照常送出，不擋請假
+        busy(false);
+        if (!list.length) return go();
+        var w = sheet('同部門已有人請假', '<div class="note w">' + sameHtml(list) + '</div>' +
+          '<div class="row" style="margin-top:14px"><div class="sp"></div><button data-c>返回修改</button><button class="pri" data-ok>我知道了，送出</button></div>');
+        $('[data-c]', w.el).onclick = w.close;
+        $('[data-ok]', w.el).onclick = function () { w.close(); go(); };
+      });
     };
   }
 
