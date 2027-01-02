@@ -187,7 +187,7 @@ th.nw{background:#f2f8fb}
 <nav id="nav" hidden></nav>
 </div>
 <main id="main"></main>
-<footer id="appVer" style="text-align:center;font-size:11px;line-height:1.4;color:var(--muted);opacity:.8;padding:10px 12px">版本 31　更新 2026/12/29</footer>
+<footer id="appVer" style="text-align:center;font-size:11px;line-height:1.4;color:var(--muted);opacity:.8;padding:10px 12px">版本 32　更新 2027/01/02</footer>
 <div class="toast" id="toast"></div>
 <div class="busy" id="busy">處理中…</div>
 
@@ -205,25 +205,49 @@ th.nw{background:#f2f8fb}
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function getTok() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
   /* 畫面資料快取：換分頁先顯示上次的資料，背景再向伺服器更新（Google 每次回應要 1～3 秒）。
-     換人登入或有任何異動（送單、審核、加給…）就清空 */
+     換人登入或有任何異動（送單、審核、加給…）就清空。
+     同時存在這支手機（SAVE_KEY，綁登入狀態，登出就刪），重開 App 可以馬上看到上次的畫面；帳號管理的資料不存 */
+  var SAVE_KEY = 'leave_cache_v1', BOOT = null, GEN = 0;  // GEN：清空過幾次，清空前送出的舊資料不可再存進來
   var CACHE = {}, SEQ = 0;
+  (function () {
+    try {
+      var s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (s && s.tok && s.tok === getTok()) { CACHE = s.cache || {}; BOOT = s.boot || null; }
+      else localStorage.removeItem(SAVE_KEY);
+    } catch (e) {}
+  })();
+  function persist() {
+    try {
+      if (!getTok()) return localStorage.removeItem(SAVE_KEY);
+      var c = {}; Object.keys(CACHE).forEach(function (k) { if (k.indexOf('emps') !== 0) c[k] = CACHE[k]; });
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ tok: getTok(), boot: BOOT, cache: c }));
+    } catch (e) {}
+  }
+  function clearCache() { CACHE = {}; GEN++; persist(); }
   var MUT = ['submit', 'cancel', 'decide', 'revoke', 'saveEmp', 'giveBonus', 'cancelBonus', 'setEmail'];
   function cachedCall(action, p, render) {
-    var k = action + JSON.stringify(p || {}), had = CACHE[k], my = ++SEQ;
+    var k = action + JSON.stringify(p || {}), had = CACHE[k], my = ++SEQ, g = GEN;
     if (had) render(had.data);
     return call(action, p, true).then(function (r) {
       var js = JSON.stringify(r);
       if (had && had.js === js) return;
-      CACHE[k] = { data: r, js: js };
+      if (g === GEN) { CACHE[k] = { data: r, js: js }; persist(); }
       if (my === SEQ) render(r);                           // 使用者已經換到別頁，就不要蓋掉
     });
   }
   function prefetch(action, p) {
     var k = action + JSON.stringify(p || {});
     if (CACHE[k]) return;
-    send(action, p).then(function (r) { if (!CACHE[k]) CACHE[k] = { data: r, js: JSON.stringify(r) }; }, function () {});
+    var g = GEN;
+    send(action, p).then(function (r) { if (g === GEN && !CACHE[k]) { CACHE[k] = { data: r, js: JSON.stringify(r) }; persist(); } }, function () {});
   }
-  function setTok(t) { CACHE = {}; try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function prefetchAll() {                                 // 背景先抓其他分頁，切換時就不用等
+    if (!B || !getTok()) return;
+    if (B.takesLeave) prefetch('my', { year: year });
+    if (B.isSup) { prefetch('calLeaves', { year: year }); prefetch('pending', {}); prefetch('history', { year: year }); }
+    if (B.isSup || B.isHr) prefetch('overview', { year: year });
+  }
+  function setTok(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} BOOT = null; clearCache(); }
   var toastT;
   function toast(m, err) {
     var t = $('#toast'); t.textContent = m; t.className = 'toast on' + (err ? ' err' : '');
@@ -268,7 +292,7 @@ th.nw{background:#f2f8fb}
 
   function call(action, p, quiet) {
     if (!quiet) busy(true);
-    return send(action, p).then(function (r) { busy(false); if (MUT.indexOf(action) >= 0) CACHE = {}; return r; }, function (e) {
+    return send(action, p).then(function (r) { busy(false); if (MUT.indexOf(action) >= 0) { clearCache(); if (action !== 'setEmail') setTimeout(prefetchAll, 1500); } return r; }, function (e) {
       busy(false);
       var m = (e && e.message) || String(e);
       if (m.indexOf('AUTH:') >= 0) { setTok(''); B = null; showLogin(m.split('AUTH:')[1]); return new Promise(function () {}); }
@@ -385,22 +409,50 @@ th.nw{background:#f2f8fb}
       var name = $('#lgName').value;
       if (!name) { toast('請先選擇姓名', true); pin = ''; draw(); return; }
       try { localStorage.setItem('leave_last_name', name); } catch (e) {}
-      call('login', { name: name, pin: pin, dev: devName() }).then(function (r) { setTok(r.token); document.onkeydown = null; start(); })
+      call('login', { name: name, pin: pin, dev: devName() }).then(function (r) { 
+          setTok(r.token); document.onkeydown = null;
+          if (r.my) CACHE['my' + JSON.stringify({ year: r.my.year })] = { data: r.my, js: JSON.stringify(r.my) };
+          start(r.boot);
+        })
         .catch(function (e) { pin = ''; draw(); lockSet(name, String((e && e.message) || e)); });
     }
-    call('names', {}, true).then(function (list) {
+    /* 名單先用上次的，背景再更新；已經選了人就保留 */
+    function fill(list) {
       var last = ''; try { last = localStorage.getItem('leave_last_name') || ''; } catch (e) {}
       $('#lgName').innerHTML = '<option value="">— 請選擇 —</option>' + list.map(function (e) {
-        return '<option' + (e.name === last ? ' selected' : '') + ' value="' + esc(e.name) + '">' + esc(e.name) + (e.dept ? '（' + esc(e.dept) + '）' : '') + '</option>';
+        return '<option' + (e.name === (sel.value || last) ? ' selected' : '') + ' value="' + esc(e.name) + '">' + esc(e.name) + (e.dept ? '（' + esc(e.dept) + '）' : '') + '</option>';
       }).join('');
       tick();
+    }
+    var old = null; try { old = localStorage.getItem('leave_names'); } catch (e) {}
+    if (old) try { fill(JSON.parse(old)); } catch (e) {}
+    call('names', {}, true).then(function (list) {
+      var js = JSON.stringify(list); if (js === old || !sel.isConnected) return;
+      try { localStorage.setItem('leave_names', js); } catch (e) {}
+      fill(list);
     });
   }
 
   /* ---------------- 主畫面 ---------------- */
-  function start() {
+  /* fresh＝登入時後端順便帶回的畫面資料；重開 App 則先用上次存的，背景再核對 */
+  function start(fresh) {
     if (!getTok()) return showLogin();
-    call('boot', { dev: devName() }).then(function (b) {
+    if (fresh) { BOOT = fresh; persist(); return enter(fresh); }
+    var old = BOOT && BOOT.me && BOOT.me.email ? BOOT : null, tok = getTok();
+    if (old) {
+      var d = new Date();
+      old.today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      enter(old);
+    }
+    call('boot', { dev: devName() }, !!old).then(function (b) {
+      if (getTok() !== tok) return;                        // 等的時候已經登出或換人
+      BOOT = b; persist();
+      if (!old || who(old) !== who(b)) return enter(b);
+      B = b; drawNav();                                    // 身分沒變：只更新資料，不動使用者正在看的畫面
+    });
+  }
+  function who(b) { return JSON.stringify([b.me, b.takesLeave, b.isSup, b.isHr, b.isAdmin]); }
+  function enter(b) {
       B = b;
       if (b.company) $('#hCo').textContent = b.company;
       $('#hUser').innerHTML = esc(b.me.name) + (b.me.role !== '員工' ? '（' + esc(b.me.role) + '）' : '') +
@@ -411,12 +463,7 @@ th.nw{background:#f2f8fb}
       tab = b.takesLeave ? 'my' : b.isSup ? 'pend' : 'ov';   // 每次登入都回到預設分頁（同一台電腦換人登入時，不會停在上一位主管的分頁而顯示「沒有權限」）
       if (!b.me.email) { main.innerHTML = ''; return emailDialog(true); }   // 沒設定信箱前不能使用其他功能
       drawNav(); show(tab);
-      setTimeout(function () {                             // 背景先抓其他分頁，切換時就不用等
-        if (B.takesLeave) prefetch('my', { year: year });
-        if (B.isSup) { prefetch('calLeaves', { year: year }); prefetch('pending', {}); prefetch('history', { year: year }); }
-        if (B.isSup || B.isHr) prefetch('overview', { year: year });
-      }, 800);
-    });
+      setTimeout(prefetchAll, 800);
   }
 
   /* 收通知的 Email：第一次登入必填（forced），之後可從上方「通知信箱」修改 */
